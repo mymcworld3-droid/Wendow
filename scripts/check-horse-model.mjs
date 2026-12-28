@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createHorseMotion} from '../src/horse.js';
+globalThis.ProgressEvent ??= class ProgressEvent {constructor(type,init){this.type=type;Object.assign(this,init)}};
+const b=await readFile(new URL('../assets/carriage_horse.glb',import.meta.url));
+const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+const animate=createHorseMotion(scene);
+const pupils=[],lids=[],eyes=[];
+scene.traverse(o=>{if(o.name.startsWith('HorsePupil'))pupils.push(o);if(o.name.startsWith('HorseLid'))lids.push(o);if(o.name.startsWith('glossy_eye'))eyes.push(o);});
+assert.equal(pupils.length,2);assert.equal(lids.length,2);assert.equal(eyes.length,2);
+animate(0,0,0); const baseline=eyes.map(o=>o.scale.y);
+animate(3.4,0,0);assert.ok(eyes.every((o,i)=>o.scale.y<baseline[i]*.3));
+animate(12,0,0);const rolled=pupils.map(o=>o.position.y);animate(11,0,0);assert.ok(pupils.every((o,i)=>rolled[i]>o.position.y+.01));
+const pose=()=>pupils.map(o=>[...o.position.toArray(),...o.scale.toArray()]);animate(12,0,0);const before=pose();animate(17,100,1.5);animate(12,0,0);assert.deepEqual(pose(),before);
+console.log('PASS: actual GLB two eyes, two eyelids, blink, eye roll, deterministic seek');

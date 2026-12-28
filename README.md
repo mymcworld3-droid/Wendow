@@ -48,3 +48,6 @@ Install Blender 4.3+ and recent Node.js/npm. Run npm ci and npm run dev. Rebuild
 - src/attention.js directs head/eye targets and reaction timing; src/main.js handles the rainy scene and playback; src/finale.js builds and directs the sunny mountain sequence.
 
 Run npm run model to regenerate assets. Run npm run check with CHROMIUM_PATH pointing to Chromium to sample the standalone webpage and save inspection frames.
+
+## V13
+Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinking and ear flicks. Original Blender assets retained; runtime facial layers are generated from existing meshes. Standalone HTML rebuilt from source. GLTFLoader-compatible node lookup ensures both eyes and ear meshes are animated. Run `node scripts/check-horse-model.mjs` to validate the actual GLB animation, blinking, eye roll and deterministic seek.
