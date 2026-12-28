@@ -1,0 +1,7 @@
+import {chromium} from 'playwright';import {pathToFileURL} from 'node:url';import {fromStory} from '../src/timing.js';
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:960,height:540}});const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(pathToFileURL(process.cwd()+'/Block_Animation_Preview.html').href);await p.waitForFunction(()=>window.cut?.ready);
+const sample=async t=>p.evaluate(r=>{const c=window.cut;c.render(r);return {a:c.attention.snapshot,head:c.yunRig.b.Head.o.quaternion.toArray(),hand:c.yunRig.b.Hand_L.o.quaternion.toArray(),face:c.yunFace.expression};},fromStory(t));
+const a=await sample(144.5);const d=await sample(146.7);await sample(232);const c=await sample(144.5);if(a.a.yun.target!=='meng'||Math.abs(a.a.yun.headYaw)<.35)throw Error('Yun does not turn toward Meng');if(Math.abs(a.a.yun.headPitch-d.a.yun.headPitch)<.08)throw Error('No listening variation');if(JSON.stringify(a.head)!==JSON.stringify(c.head)||JSON.stringify(a.hand)!==JSON.stringify(c.hand))throw Error('Nonreproducible scrubbing');
+for(const t of [127,133.8,147.05,149.5,157,169,184.5,212.5,219.5,238.7])await sample(t);
+if(errs.length)throw Error(errs.join('; '));console.log('Attention target, listener variation, hand/head seek reproducibility and finale passed');await b.close();

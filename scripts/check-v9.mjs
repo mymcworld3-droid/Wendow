@@ -1,0 +1,7 @@
+import {chromium} from 'playwright';import {pathToFileURL} from 'node:url';import {fromStory,toStory,duration} from '../src/timing.js';import {wagonZ,dialogue} from '../src/story.js';
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:960,height:540}});let errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(pathToFileURL(process.cwd()+'/Block_Animation_Preview.html').href+'?capture');await p.waitForFunction(()=>window.cut?.ready);
+const times=[13.6,29.6,33.8,35.8,40,50,60,80,90,95,99.3,104.5,108.7,114.8,117.5,120.8,124.5,126.5,139.8,144.5,148.2,157,165.5,182.7];
+for(const t of times){await p.evaluate(r=>window.cut.render(r),fromStory(t));await p.screenshot({path:'/tmp/v9-'+t+'.jpg',quality:85});console.log(t,await p.evaluate(()=>({wagon:window.cut.wagon.position.z,yun:window.cut.yun.position.z,lu:window.cut.lu.position.z,carY:window.cut.carriage.position.y})))}
+for(const [a,z,who,en,zh] of dialogue){let r=fromStory((a+z)/2);await p.evaluate(r=>window.cut.render(r),r);if(!(await p.locator('#sub-zh').innerText()).includes(zh))throw Error('cue '+a);}
+console.log('duration',duration,'travel',wagonZ(184)-wagonZ(30.5),'travel during first talk',wagonZ(98)-wagonZ(32),'second',wagonZ(183)-wagonZ(117),'stationary boarding',wagonZ(109.5)-wagonZ(100), 'errors',errors);await b.close();if(errors.length)process.exit(1)

@@ -1,0 +1,50 @@
+# Dao-Seeking — Chapter One, Complete Chapter V12
+
+A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
+
+## Play
+Open Block_Animation_Preview.html in a modern WebGL 2 browser. All models, code and audio are embedded. Choose Play, scene selector, speed, scrub, replay or fullscreen. The subtitle selector offers bilingual (default), Traditional Chinese, English, or off.
+
+## V12 — conversation and acting pass
+- Scene-directed attention for the three leads: their head rotation and residual eye direction track conversation partners rather than the camera. Eyes, head and expressions are independently animated.
+- Timed thoughtful glances, role-specific blinks, subtle breath, posture and hand motion, and authored listening nods; Yun Zhi ignores the whispered suspicion politely and remains composed.
+- Listening and speaking attention extends into the mountain-gate scenes; background applicants and disciples have small independent idles. Deterministic in presentation time, with reproducible scrubbing.
+- All V11 dialogue, timing, location, boarding cuts and chapter ending preserved. These are procedural/keyframed movements, not motion-captured performances.
+
+## V11 — completed chapter
+- Eight cultivation stages now appear together on one bilingual ink-paper pyramid, with a continuous explanation; the montage is shortened by 10 seconds.
+- Original sunlit mountain-gate environment with weather boundary, golden ward, tiered architecture, flying swords and spirit birds, waiting applicants and hovering core disciples.
+- Short fade for the carriage exit, articulated standing characters, progressive white lotus ascent, disciples bow, and Yun Zhi’s reveal.
+- 64 bilingual timed dialogue/narration cues (compact adaptation, not a literal translation); the new ending is selectable from the scene menu. The rainy ambience fades out at the protective formation. No recorded English dialogue was added.
+- New mountain setting, minor background characters and effects are original Three.js geometry. The three principal characters and carriage retain the existing Blender rigs and assets.
+
+## V10 dialogue continuity
+- Revised the 45 original dialogue cues into 58 complete bilingual beats. Restored the protagonists’ motivations, spiritual-root backstory, conversational transitions and conditions of the three tests.
+- Extended subtitle reading time by 31.21 seconds while preserving both boarding cuts, character expressions, and continuous carriage travel. Dialogue remains a concise adaptation rather than a literal translation.
+- All 58 cues and both boarding fades verified in Chromium; mobile layout and subtitle settings also checked.
+
+## Preserved V9 assets and motion
+- Carriage travels across a substantially extended fixed-world forest road during both conversations. Integrated acceleration and braking, distance-driven wheels and gait, carriage suspension with seated passenger synchronization, moving forest parallax and local rain. It stops for both boarding scenes, then resumes travel.
+- Rebuilt all three Blender collars as traditional right-closing crossed collars: the wearer's left outer lapel overlaps the short right underlap, with a fitted triangular inset and narrower trim.
+- Role-specific expression amplitudes: Lu Yang observant and restrained, Meng Jingzhou warm and animated, Yun Zhi composed with subtle smiles. The original emotional poses and independent gaze remain.
+- Two editorial skips replace the staircase/boarding sequences with 0.64-second dips to black, preserving the last seconds of settling onto the seats. Yun Zhi remains outdoors for her acceptance line. The two brief cuts remain unchanged in V10; the dialogue timeline is extended independently.
+- Expression pose tracks (src/expressions.js): varied independent eyebrows, eye opening and width, upper/lower lid shapes, iris and pupil scaling, directional gaze, smiles, frowns, shock and procedural speech. Characters have independent blends and blinks. Additional reaction shots show Lu Yang's surprise and resolve, and Yun Zhi's knowing reaction.
+- New flat 2D ink-scroll illustrations displayed on the left while Meng Jingzhou continues talking on the right of the original 3D carriage scene. Eight individually illustrated realms, sect vista, and symbolic spiritual-root vision. Spiritual roots remain undisclosed.
+- Anime-inspired animated faces: curved eyelashes, brighter iris gradients and glints, expressive eyebrows and smiling mouth shapes; the original bone animation and slightly reduced head scale remain.
+- Timings use src/timing.js to extend the montage by 16 seconds while preserving character blocking and original plot.
+- Enlarged roofed carriage interior, gold latticework, lanterns, three blue cushioned seats and a red carpet.
+- Original white spirit horse with silver mane, jade forehead scales, harness, individually animated legs/knees, head, tail and wheels.
+- Three Blender characters — Lu Yang, Meng Jingzhou, Yun Zhi — each with articulated, smoothly weighted 16-bone armature, two-bone IK, bendable limbs, dynamic expressions.
+- Both underlying boarding rigs still include two stair contacts, pillar reach and sitting; the presentation skips the unneeded steps via editorial cuts and shows the final seating moment.
+- Story includes cultivation stages, spiritual roots, Yun Zhi's invitation and boarding, the rain-repelling mystery and the three examinations.
+- Earlier V9 Chromium checks covered all 45 original bilingual subtitle cues and 24 travel, stop and reaction shots; additionally checked newly exported collars and mobile playback. The carriage travels across the fixed-world road after Lu Yang boards; it is stationary during Yun Zhi boarding. IK is not full collision or rigid-body dynamics.
+
+## Edit
+Install Blender 4.3+ and recent Node.js/npm. Run npm ci and npm run dev. Rebuild portable HTML with npm run standalone.
+- assets/: original .blend files, exported .glb files, rain ambience.
+- scripts/models.py regenerates original assets. Back up any hand-edited models first.
+- src/story.js contains original story timing and subtitles; src/timing.js maps the expanded and subsequently edited timeline; src/dialogueTiming.js defines additional reading holds. src/lore.js renders the flat animated ink-scroll illustrations. The original 3D carriage scene remains visible during all explanations.
+- src/motion.js handles character posing/IK; src/faces.js handles facial expressions; src/horse.js handles horse and wheel motion.
+- src/attention.js directs head/eye targets and reaction timing; src/main.js handles the rainy scene and playback; src/finale.js builds and directs the sunny mountain sequence.
+
+Run npm run model to regenerate assets. Run npm run check with CHROMIUM_PATH pointing to Chromium to sample the standalone webpage and save inspection frames.

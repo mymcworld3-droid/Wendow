@@ -1,0 +1,7 @@
+import {chromium} from 'playwright';import {pathToFileURL} from 'node:url';import {fromStory,toStory,fromLegacy,fadeAt,duration} from '../src/timing.js';import {dialogue,wagonZ} from '../src/story.js';
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:960,height:540}});const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(pathToFileURL(process.cwd()+'/Block_Animation_Preview.html').href);await p.waitForFunction(()=>window.cut?.ready);
+let prev=0;
+for(const [a,z,who,en,zh] of dialogue){if(a<prev)throw Error('overlap');prev=z;let r=fromStory((a+z)/2);if(Math.abs(toStory(r)-(a+z)/2)>.001)throw Error('cue mapping '+a);await p.evaluate(r=>window.cut.render(r),r);const shown=await p.locator('#sub-zh').innerText();if(!shown.includes(zh))throw Error('missing cue '+a);if([45.9,69.25,77.2,80,137.7,158.6,172.9,177.15,182.1].includes(a))await p.screenshot({path:'/tmp/v10-'+a+'.png'});}
+if(fadeAt(fromLegacy(24.475))<.98||fadeAt(fromLegacy(128.025))<.98)throw Error('transition');
+await p.setViewportSize({width:390,height:844});await p.evaluate(r=>window.cut.render(r),fromStory(159.8));await p.screenshot({path:'/tmp/v10-mobile.png'});await p.selectOption('#language','zh');if(await p.locator('#sub-en').isVisible())throw Error('lang mode');console.log('all',dialogue.length,'cues, duration',duration,'errors',errs);await b.close();if(errs.length)process.exit(1)
