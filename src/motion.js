@@ -280,11 +280,30 @@ export function poseLotusYun(r,t,real=fromStory(t)){
   feet[side]=foot;pitches[side]=pitch;
  }
  legs(r,feet.L,feet.R,yaw,pitches.L,pitches.R);
- // Soft low sleeves; one hand settles near the sash, the other drifts outward.
+ // Downward, almost straight arms during the ceremonial ascent. The wrist
+ // follows the opposite foot with a small, smooth pendulum motion; shoulder-
+ // relative targets preserve reach even as the torso turns/breathes.
  const announce=smooth((t-230.4)/.65)*(1-smooth((t-237.4)/.7));
- const l=offset(x,y,z,yaw,.49+.068*flow,.19+.036*Math.sin(phase)*flow,1.22+.02*a.breath+.035*flow);
- const rr=offset(x,y,z,yaw,-.38-.07*flow,.29+.035*flow,1.25+.035*a.shift);
- rr.lerp(offset(x,y,z,yaw,-.47,.43,1.55),announce*.70);
+ const forward=dirYaw(yaw),right=rightYaw(yaw);
+ const settle=smooth((t-229.9)/.55);
+ const reachHand=(side,sign)=>{
+  const chain=r.chain['Arm_'+side];
+  const swing=-sign*.105*flow*Math.cos(phase);
+  const dir=UP.clone().negate().addScaledVector(right,sign*.090)
+    .addScaledVector(forward,.012+swing+.008*a.shift).normalize();
+  // A few millimeters short of full extension prevents elbow locking.
+  return pos(chain.A).addScaledVector(dir,chain.l1+chain.l2-.0035);
+ };
+ const l=reachHand('L',1),rr=reachHand('R',-1);
+ // Seamlessly enter the ascent from the preceding relaxed ground pose.
+ const groundL=offset(x,y,z,yaw,.62,.06,1.08).add(V(.022*a.fingers,.025*a.breath,.024*a.shift));
+ const groundR=offset(x,y,z,yaw,-.62,.06,1.08).add(V(.018*a.shift,.023*a.fingers,.027*a.breath));
+ l.lerp(groundL,1-entry);rr.lerp(groundR,1-entry);
+ // Once the ascent and turn are finished, retain the original announcement.
+ const speechL=offset(x,y,z,yaw,.49,.19,1.22+.02*a.breath);
+ const speechR=offset(x,y,z,yaw,-.38,.29,1.25+.035*a.shift);
+ speechR.lerp(offset(x,y,z,yaw,-.47,.43,1.55),announce*.70);
+ l.lerp(speechL,settle);rr.lerp(speechR,settle);
  arms(r,l,rr,yaw);
  return {x,y,z,u,p,feet,pitches};
 }

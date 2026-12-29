@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V22
+# Dao-Seeking — Chapter One, Complete Chapter V23
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -113,3 +113,6 @@ Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinki
 ## V22 — Character eye colors and Meng's natural acting
 - Lu Yang: warm coffee-brown iris; Meng Jingzhou: clear medium blue iris; Yun Zhi: pale icy blue iris. Both animated face and editable Blender materials match.
 - Meng: phrase-linked eyebrow, eyelid asymmetry, restrained smiles and listening reactions; dialogue, animation timing, shot framing and costumes remain unchanged.
+
+## V23 — Yun Zhi's relaxed lotus ascent
+Her arms extend naturally downward beside her body, with shallow elbow relaxation and a small, opposite-foot swing. The swing eases in and out and the original announcement pose resumes after the turn. All other shots, lotus contacts, skirts, facial animation, assets and subtitles are unchanged.
