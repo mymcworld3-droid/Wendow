@@ -573,12 +573,12 @@ def person(n,rich=False,yun=False):
    o=bpy.data.objects.new('Mesh_FacePreview_'+name,mesh);bpy.context.collection.objects.link(o);o.data.materials.append(ma);bind(o,r,'Head')
   # V21 neutral eye geometry follows the exact same silhouette system as faces.js.
   # Pixel-like side-local coordinates, mapped to the rounded head surface.
-  w,h,tilt,rx,ry=(76,57,9,30,39) if yun else (74,53,5,29,37) if rich else (72,46,10,27,33)
+  w,h,tilt,rx,ry=(73,54,9,30,39) if yun else (71,50,5,29,37) if rich else (69,45,9,27,33)
   h*=.93 if yun else .98;iy=191+tilt*.64;oy=191-tilt
   iris=material('neutral iris '+side,(.35,.62,.88) if yun else (.045,.215,.58) if rich else (.30,.12,.043),.45)
   iris_hi=material('neutral iris highlight '+side,(.69,.85,.98) if yun else (.28,.57,.86) if rich else (.55,.29,.13),.45)
   shadow=material('neutral iris upper shadow '+side,(.12,.25,.43) if yun else (.025,.08,.24) if rich else (.10,.035,.018),.52)
-  def cv(u,v):return ((x*104+x*u)*.72/512,2.55-v*.57/512)
+  def cv(u,v):return ((x*99+x*u)*.72/512,2.55-v*.57/512)
   def bez(a,b,c,d,N=22):
    return [tuple((1-t)**3*a[k]+3*(1-t)**2*t*b[k]+3*(1-t)*t*t*c[k]+t**3*d[k] for k in range(2)) for t in [j/N for j in range(N+1)]]
   top=bez((-w,iy),(-w*.56,191-h*.78),(w*.38,191-h*1.04),(w,oy))
@@ -632,7 +632,7 @@ def person(n,rich=False,yun=False):
   mark=material('forehead seal steel blue',(.12,.22,.34),.63)
   patch('forehead_seal',[(0,2.503),(.0045,2.489),(.006,2.440),(.004,2.413),(0,2.408),(-.004,2.413),(-.006,2.440),(-.0045,2.489)],mark,.014)
  # The neutral mouth is a small composed smile rather than a rigid dash.
- thread('FacePreview_mouth',[(-.052,face_front(-.052,2.127)-.012,2.127),(0,face_front(0,2.113 if rich else 2.122 if yun else 2.119)-.012,2.113 if rich else 2.122 if yun else 2.119),(.052,face_front(.052,2.129)-.012,2.129)],.006,eye,r,'Head')
+ thread('FacePreview_mouth',[(-.046,face_front(-.046,2.146)-.012,2.146),(0,face_front(0,2.135 if rich else 2.142 if yun else 2.139)-.012,2.135 if rich else 2.142 if yun else 2.139),(.046,face_front(.046,2.147)-.012,2.147)],.005,eye,r,'Head')
  # Merge neutral face liner/lid strokes by side and material, while retaining
  # named static iris, seal, brow and mouth objects for direct Blender editing.
  for side in ['L','R']:

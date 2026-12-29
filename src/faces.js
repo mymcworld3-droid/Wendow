@@ -28,7 +28,7 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
  const face=new T.Mesh(facialGeometry(),mat);face.name='AnimatedFace';face.renderOrder=3;
  model.traverse(o=>{if(o.name.includes('FacePreview'))o.visible=false;});
  model.updateMatrixWorld(true);head.updateMatrixWorld(true);
- face.position.set(0,2.265,0);model.add(face);head.attach(face);head.scale.multiplyScalar(.99);
+ face.position.set(0,2.265,0);model.add(face);head.attach(face); // Never rescale the head bone to fit the decal.
  const npcIris=npc?new T.Color(npc.iris):null;
  const npcInk=npc?.elder?'#6a6058':'#2b292f';
  const irisDark=npcIris?.clone().multiplyScalar(.38).getStyle();
@@ -37,11 +37,11 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
  const line=(color,width,points)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.moveTo(points[0],points[1]);for(let j=2;j<points.length;j+=4)c.quadraticCurveTo(points[j],points[j+1],points[j+2],points[j+3]);c.stroke()};
  // V21: a tapered, hand-inked upper lid and partial lower lid, instead
  // of a uniform oval border. In side-local coordinates the outer tip is +w.
- const comic={yun:{w:76,h:57,tilt:9,lash:13,iris:['#577da8','#9ccbeb','#d9f1ff'],r:30,ry:39},
-  lu:{w:72,h:46,tilt:10,lash:10,iris:['#4b2d26','#945d37','#d5a575'],r:27,ry:33},
-  meng:{w:74,h:53,tilt:5,lash:11,iris:['#244575','#397fc8','#91c6f3'],r:29,ry:37}}[role];
+ const comic={yun:{w:73,h:54,tilt:9,lash:12,iris:['#577da8','#9ccbeb','#d9f1ff'],r:30,ry:39},
+  lu:{w:69,h:45,tilt:9,lash:9,iris:['#4b2d26','#945d37','#d5a575'],r:27,ry:33},
+  meng:{w:71,h:50,tilt:5,lash:10,iris:['#244575','#397fc8','#91c6f3'],r:29,ry:37}}[role];
  function comicEye(side,x,y,e,blink,emphasis,gx,gy,ink){
-  const a=comic,w=a.w*e.width,h=a.h*Math.max(.07,e.open+emphasis+(rich&&!npc?side*e.asym*.12:0))*(1-Math.min(1,blink));
+  const a=comic,w=a.w*Math.max(.96,Math.min(1.045,e.width)),h=a.h*Math.max(.24,Math.min(1.13,e.open+emphasis+(rich&&!npc?side*e.asym*.10:0)))*(1-Math.min(1,blink));
   const tilt=a.tilt-e.inner*15,iy=y+tilt*.64,oy=y-tilt;
   const lift=e.lid*9,by=111-e.brow*40-side*e.asym*36-emphasis*18;
   const M=(u,v)=>c.moveTo(x+side*u,v),L=(u,v)=>c.lineTo(x+side*u,v),
@@ -54,13 +54,13 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   start();M(-w-1,bi+4);B(-w*.55,bi-20,w*.28,by-20,w+5,bo);
   B(w*.31,by-8,-w*.53,bi-7,-w-1,bi+12);fill(ink);
   const delighted=e.smile>.76&&e.lid>.55;
-  if(blink>.91||delighted){start();M(-w,iy);Q(0,y-(delighted?25:5),w,oy);stroke(ink,7);return;}
+  if(blink>.83||delighted){start();M(-w,iy);Q(0,y-(delighted?25:5),w,oy);stroke(ink,7);return;}
   const top=()=>B(-w*.56,y-h*.78,w*.38,y-h*1.04-lift*.17,w,oy);
   start();M(-w,iy);top();B(w*.58,y+h*.68-lift,-w*.44,y+h*.77-lift,-w,iy);c.closePath();
   c.fillStyle='#fffaf5';c.fill();c.save();c.clip();
   const iris=c.createLinearGradient(x,y-h,x,y+h);
   iris.addColorStop(0,a.iris[0]);iris.addColorStop(.55,a.iris[1]);iris.addColorStop(1,a.iris[2]);
-  const rx=a.r*e.pupil,ry=a.ry*e.pupil,ix=x+Math.max(-w*.5,Math.min(w*.5,gx)),cy=y+gy-3;
+  const rx=a.r*Math.max(.82,Math.min(1.08,e.pupil)),ry=a.ry*Math.max(.82,Math.min(1.08,e.pupil)),ix=x+Math.max(-w*.35,Math.min(w*.35,gx)),cy=y+Math.max(-9,Math.min(9,gy))-3;
   ellipse(ix,cy,rx,ry,ink);ellipse(ix,cy+1,rx*.87,ry*.94,iris);
   ellipse(ix,cy-2,rx*.44,ry*.64,'#202436');
   const shadow=c.createLinearGradient(x,y-h,x,y+h*.38);
@@ -114,7 +114,7 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   const ink=npc?npcInk:yun?'#22283a':rich?'#273041':'#252935';
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
   for(const side of [-1,1]){
-   const x=256+side*104,y=191;
+   const x=256+side*(npc?104:99),y=191;
    if(!npc){
     comicEye(side,x,y,e,blink,emphasis,gx,gy,ink);
     if(e.name==='sheepish')ellipse(x,y+57,25,7,'rgba(196,96,86,.15)');
@@ -174,16 +174,17 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   }
   // Only Yun Zhi has the original vertical forehead seal; NPCs retain their own faces.
   if(senior){c.beginPath();c.moveTo(256,42);c.quadraticCurveTo(251,59,252,92);c.quadraticCurveTo(252,116,256,128);c.quadraticCurveTo(260,116,260,92);c.quadraticCurveTo(261,59,256,42);c.closePath();c.fillStyle='#405c77';c.fill();line('#91abc7',2,[255,59,254,89,256,116]);}
-  line('rgba(96,64,53,.22)',4,[260,246,267,259,262,263,255,264]);ellipse(260,264,3.3,2.3,'rgba(112,66,51,.28)');
-  const smile=e.smile,mw=(yun?24:rich?34:29)+Math.max(0,smile)*18,lip=yun?'#85534e':'#49312c';
-  const corner=321-13*smile,center=321+15*smile;
+  const noseShift=npc?0:10;
+  line('rgba(96,64,53,.22)',4,[260,246+noseShift,267,259+noseShift,262,263+noseShift,259,265+noseShift,255,264+noseShift]);ellipse(260,264+noseShift,3.3,2.3,'rgba(112,66,51,.28)');
+  const smile=e.smile,mw=(yun?24:rich?34:29)+Math.max(0,smile)*(npc?18:10),lip=yun?'#85534e':'#49312c';
+  const mouthY=npc?321:365, corner=mouthY-(npc?13:8)*smile,center=mouthY+(npc?15:9)*smile;
   if(e.shock>.67&&say<.15){
-   ellipse(256,324,16+e.shock*10,18+e.shock*15,'#3d2627');
-   ellipse(256,337,10,6,'#b96a65');
+   ellipse(256,mouthY+3,16+e.shock*10,18+e.shock*15,'#3d2627');
+   ellipse(256,mouthY+16,10,6,'#b96a65');
   }else if(say>.075){
    // Several mouth silhouettes during dialogue, blended with the emotional pose.
    const round=(.5+.5*Math.sin(real*8.7+.8))*say;
-   const width=mw*(1-.33*round),h=5+say*(yun?23:30);
+   const width=mw*(1-.33*round),h=5+say*(yun?20:25);
    c.beginPath();c.moveTo(256-width,corner);
    c.quadraticCurveTo(256,center-4,256+width,corner-2);
    c.quadraticCurveTo(256+width*.73,center+h*1.45,256,center+h);
@@ -194,7 +195,7 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   }else if(smile<-.18){
    line(lip,7,[256-mw,corner,256,center-6,256+mw,corner]);
   }else{
-   line(lip,5,[231,320,256,323+e.tension*5,281,320]);
+   line(lip,5,[231,mouthY-1,256,mouthY+2+e.tension*5,281,mouthY-1]);
   }
   lastExpression={...e,blink,voice:say,gazeX:gx,gazeY:gy};
   map.needsUpdate=true;
