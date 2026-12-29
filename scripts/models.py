@@ -575,9 +575,9 @@ def person(n,rich=False,yun=False):
   # Pixel-like side-local coordinates, mapped to the rounded head surface.
   w,h,tilt,rx,ry=(76,57,9,30,39) if yun else (74,53,5,29,37) if rich else (72,46,10,27,33)
   h*=.93 if yun else .98;iy=191+tilt*.64;oy=191-tilt
-  iris=material('neutral iris '+side,(.31,.38,.59) if yun else (.20,.32,.51) if rich else (.22,.23,.38),.45)
-  iris_hi=material('neutral iris highlight '+side,(.57,.65,.83) if yun else (.43,.64,.77) if rich else (.48,.50,.65),.45)
-  shadow=material('neutral iris upper shadow '+side,(.10,.12,.22),.52)
+  iris=material('neutral iris '+side,(.35,.62,.88) if yun else (.045,.215,.58) if rich else (.30,.12,.043),.45)
+  iris_hi=material('neutral iris highlight '+side,(.69,.85,.98) if yun else (.28,.57,.86) if rich else (.55,.29,.13),.45)
+  shadow=material('neutral iris upper shadow '+side,(.12,.25,.43) if yun else (.025,.08,.24) if rich else (.10,.035,.018),.52)
   def cv(u,v):return ((x*104+x*u)*.72/512,2.55-v*.57/512)
   def bez(a,b,c,d,N=22):
    return [tuple((1-t)**3*a[k]+3*(1-t)**2*t*b[k]+3*(1-t)*t*t*c[k]+t**3*d[k] for k in range(2)) for t in [j/N for j in range(N+1)]]

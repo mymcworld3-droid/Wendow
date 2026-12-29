@@ -17,7 +17,7 @@ assert.equal(mark.visible,false,'web face replaces static seal');
 for(const t of [101,116,140,148.4,222,232]){
  fills.length=0;stops.length=0;face.draw(t,fromStory(t));assert.ok(fills.includes('#405c77'),'seal remains in expression '+t);
  // Eye colors are evaluated when the eyes are open, not during full blinks.
- if(face.expression.blink<.91)assert.ok(stops.includes('#8496bc'));
+ if(face.expression.blink<.91)assert.ok(stops.includes('#9ccbeb'));
 }
 const npc=await model(),f=createFace(npc,npc.getObjectByName('Head'),false,true,{iris:'#668577',seed:5});
 fills.length=0;f.draw(220,fromStory(220));assert.ok(!fills.includes('#405c77'),'NPC has no seal');

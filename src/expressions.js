@@ -22,6 +22,11 @@ const E={
  smug:[.57,1.06,.20,.05,-.05,.30,.72,.10,0,-.10,.03,.95],
  thoughtful:[.68,.97,.16,.05,.17,-.16,-.04,.25,0,-.28,.24,.93],
  knowing:[.67,1.05,.25,.02,-.02,.11,.69,.04,0,.08,.06,1.02],
+ warm_amused:[.86,1,.13,.12,-.01,.15,.64,.02,0,.05,.01,1.04],
+ earnest:[.97,1,.03,.16,.16,.06,.02,.18,.06,.07,-.01,.99],
+ inquisitive:[1.04,1.01,.02,.18,.14,.22,.22,.10,.04,.12,-.03,1.01],
+ wry:[.77,1.01,.16,.06,-.05,.25,.45,.09,0,-.08,.04,1],
+ caught_off_guard:[1.24,1.02,-.03,.33,.17,.12,.01,.12,.52,0,-.04,.85],
  concerned:[.96,1.0,.04,.24,.39,.14,-.12,.25,.09,.03,0,.98]
 };
 // Sparse shot-motivated poses, blended using smooth easing between beats.
@@ -30,6 +35,26 @@ const tracks={
  meng:[[0,'calm'],[13,'curious'],[15.1,'cheerful'],[16.9,'delighted'],[18.3,'cheerful'],[19.8,'polite'],[29,'cheerful'],[33.4,'cheerful'],[36.4,'curious'],[38.4,'smug'],[39.6,'delighted'],[41,'cheerful'],[44.1,'polite'],[47.8,'confident'],[53,'calm'],[57.7,'confident'],[59.6,'cheerful'],[62.1,'thoughtful'],[64.3,'confident'],[67.6,'determined'],[69.5,'curious'],[74.6,'curious'],[77.2,'confused'],[79.8,'worried'],[82.5,'frustrated'],[85.4,'confused'],[88.3,'curious'],[91.8,'impressed'],[94.5,'delighted'],[96.7,'cheerful'],[98.1,'astonished'],[99.2,'curious'],[100.4,'cheerful'],[105,'polite'],[113.9,'impressed'],[115.3,'astonished'],[116.8,'astonished'],[119,'polite'],[124,'confident'],[128.7,'curious'],[133.4,'smug'],[136.8,'confident'],[139.3,'concerned'],[143.4,'smug'],[147.5,'confident'],[151.4,'determined'],[156.1,'thoughtful'],[163.7,'astonished'],[165.7,'confused'],[168.5,'worried'],[171.9,'impressed'],[174.4,'delighted'],[175.2,'confident'],[179.8,'cheerful'],[183,'calm'],[190,'impressed'],[201,'delighted'],[208,'thoughtful'],[221,'curious'],[227,'astonished'],[238,'astonished'],[242,'worried']],
  yun:[[0,'calm'],[98,'calm'],[100.2,'curious'],[103.5,'impressed'],[107.2,'polite'],[109.6,'polite'],[114.5,'calm'],[116.4,'polite'],[119.5,'curious'],[123,'knowing'],[129,'calm'],[132,'polite'],[133.8,'curious'],[136.6,'thoughtful'],[139.3,'concerned'],[141,'curious'],[143.4,'thoughtful'],[146.1,'knowing'],[149,'knowing'],[151.4,'calm'],[156.5,'thoughtful'],[164.2,'impressed'],[168.2,'curious'],[173.7,'knowing'],[176.6,'calm'],[180.5,'knowing'],[182.5,'knowing'],[184,'knowing'],[201,'calm'],[219,'polite'],[226,'calm'],[232,'polite'],[238,'knowing'],[242,'knowing']]
 };
+// Extra beats for the outgoing Meng: shifts in attention and intent while
+// speaking or listening, each aligned with a conversational moment.
+const mengBeats=[
+ [16.2,'warm_amused'],[17.7,'polite'],[34.8,'inquisitive'],
+ [37.3,'wry'],[40.8,'warm_amused'],[42.25,'inquisitive'],[45,'earnest'],
+ [49.7,'warm_amused'],[52.1,'confident'],[72.1,'inquisitive'],[73.2,'inquisitive'],
+ [78.7,'earnest'],[81.1,'wry'],[83.9,'thoughtful'],[86.4,'worried'],
+ [90.1,'inquisitive'],[93.1,'warm_amused'],[95.8,'warm_amused'],
+ [101.8,'polite'],[104.5,'warm_amused'],[117.8,'polite'],[121.1,'wry'],
+ [125.9,'warm_amused'],[128.2,'inquisitive'],[130.2,'polite'],
+ [134.8,'wry'],[136.0,'warm_amused'],[138.1,'caught_off_guard'],
+ [140.9,'thoughtful'],[144.8,'warm_amused'],[146.7,'confident'],
+ [152.8,'earnest'],[155.0,'confident'],[158.9,'concerned'],[161.3,'inquisitive'],
+ [164.0,'caught_off_guard'],[166.6,'earnest'],[170.0,'thoughtful'],
+ [172.1,'inquisitive'],[174.7,'warm_amused'],[177.9,'earnest'],
+ [181.0,'warm_amused'],[202.3,'impressed'],[203.7,'warm_amused'],
+ [224.0,'caught_off_guard'],[229.5,'worried'],[234.5,'caught_off_guard'],
+ [239.2,'worried']
+];
+tracks.meng=[...tracks.meng,...mengBeats].sort((a,b)=>a[0]-b[0]);
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 export function expression(role,t){
  const a=tracks[role];let i=0;while(i+1<a.length&&a[i+1][0]<=t)i++;
@@ -44,7 +69,14 @@ export function expression(role,t){
  v.forEach((x,j)=>v[j]=baseline[j]+(x-baseline[j])*strength[j]);
  if(role==='yun'){v[6]=Math.max(-.12,Math.min(.42,v[6]));v[8]=Math.min(.24,v[8]);}
  if(role==='lu'){v[8]=Math.min(.57,v[8]);v[6]=Math.min(.66,v[6]);}
- if(role==='meng'){v[8]=Math.min(.68,v[8]);if(cur[1]==='smug')v[6]=Math.min(.64,v[6]);}
+ if(role==='meng'){
+  // More nuance without giant mouths or sustained closed eyes.
+  v[0]=Math.max(.49,Math.min(1.27,v[0]+.018*Math.sin(t*1.37)));
+  v[2]=Math.min(.49,v[2]);v[3]=Math.max(-.22,Math.min(.39,v[3]+.022*Math.sin(t*.83)));
+  v[5]=Math.max(-.28,Math.min(.30,v[5]+.025*Math.sin(t*1.1)));
+  v[6]=Math.max(-.52,Math.min(.76,v[6]));v[8]=Math.min(.65,v[8]);
+  if(cur[1]==='smug')v[6]=Math.min(.60,v[6]);
+ }
 
  return {name:cur[1],open:v[0],width:v[1],lid:v[2],brow:v[3],inner:v[4],asym:v[5],smile:v[6],tension:v[7],shock:v[8],gx:v[9],gy:v[10],pupil:v[11]};
 }

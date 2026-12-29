@@ -37,11 +37,11 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
  const line=(color,width,points)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.moveTo(points[0],points[1]);for(let j=2;j<points.length;j+=4)c.quadraticCurveTo(points[j],points[j+1],points[j+2],points[j+3]);c.stroke()};
  // V21: a tapered, hand-inked upper lid and partial lower lid, instead
  // of a uniform oval border. In side-local coordinates the outer tip is +w.
- const comic={yun:{w:76,h:57,tilt:9,lash:13,iris:['#323a60','#8496bc','#c5c5ee'],r:30,ry:39},
-  lu:{w:72,h:46,tilt:10,lash:10,iris:['#333549','#777b9e','#b9becf'],r:27,ry:33},
-  meng:{w:74,h:53,tilt:5,lash:11,iris:['#273953','#7187b2','#b3d5e8'],r:29,ry:37}}[role];
+ const comic={yun:{w:76,h:57,tilt:9,lash:13,iris:['#577da8','#9ccbeb','#d9f1ff'],r:30,ry:39},
+  lu:{w:72,h:46,tilt:10,lash:10,iris:['#4b2d26','#945d37','#d5a575'],r:27,ry:33},
+  meng:{w:74,h:53,tilt:5,lash:11,iris:['#244575','#397fc8','#91c6f3'],r:29,ry:37}}[role];
  function comicEye(side,x,y,e,blink,emphasis,gx,gy,ink){
-  const a=comic,w=a.w*e.width,h=a.h*Math.max(.07,e.open+emphasis)*(1-Math.min(1,blink));
+  const a=comic,w=a.w*e.width,h=a.h*Math.max(.07,e.open+emphasis+(rich&&!npc?side*e.asym*.12:0))*(1-Math.min(1,blink));
   const tilt=a.tilt-e.inner*15,iy=y+tilt*.64,oy=y-tilt;
   const lift=e.lid*9,by=111-e.brow*40-side*e.asym*36-emphasis*18;
   const M=(u,v)=>c.moveTo(x+side*u,v),L=(u,v)=>c.lineTo(x+side*u,v),
@@ -101,7 +101,15 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   const cycle=(real+(npc?seed*1.137:rich?1.7:yun?3.1:.3)+.50*Math.sin(real*.64+role.length)+.19*Math.sin(real*.29))%(npc?3.7+(seed%7)*.21:yun?4.9:rich?3.8:4.3);
   const b=Math.max(0,1-Math.abs(cycle-2.9)/.13);
   const blink=npc?b:Math.max(b,blinkAt(t,rich?[15.5,38.6,79.5,95.3,141.4,167.2]:yun?[107.32,116.1,140.0,148.4,182.15]:[4.8,9.35,11.65,30.55,37.1,75.6,119.25,138.25,163.55]));
-  const emphasis=speaking?.075*Math.sin(real*5.9):0;
+  // Meng has gentle phrase accents, not a constant talking-eye oscillation.
+  const phase=speaking?Math.max(0,Math.min(1,(real-fromStory(active[0]))/Math.max(.1,fromStory(active[1])-fromStory(active[0])))):0;
+  const phrase=rich&&!npc&&speaking?Math.sin(Math.PI*phase)*(.55+.45*Math.sin(real*2.6)):0;
+  if(rich&&!npc){
+   e.brow=Math.max(-.24,Math.min(.39,e.brow+.075*phrase));
+   e.asym=Math.max(-.28,Math.min(.30,e.asym+.055*phrase*Math.sin(real*.93)));
+   e.smile=Math.max(-.52,Math.min(.76,e.smile+.045*phrase));
+  }
+  const emphasis=(rich&&!npc)? .035*phrase:speaking?.075*Math.sin(real*5.9):0;
   const saccade=Math.sin(real*1.17+role.length)*1.6;
   const ink=npc?npcInk:yun?'#22283a':rich?'#273041':'#252935';
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
@@ -182,7 +190,7 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
    c.quadraticCurveTo(256-width*.73,center+h*.87,256-width,corner);c.closePath();c.fillStyle='#42262a';c.fill();
    if(h>10){c.save();c.clip();c.fillStyle='#fff0dc';c.fillRect(256-width,corner-3,width*2,10);ellipse(256,center+h*.7,width*.48,h*.25,'#bb7772');c.restore();}
   }else if(smile>.22){
-   line(lip,7,[256-mw,corner,256,center+8,256+mw,corner-1]);
+   line(lip,7,[256-mw,corner+(rich&&!npc?e.asym*6:0),256,center+8,256+mw,corner-1-(rich&&!npc?e.asym*6:0)]);
   }else if(smile<-.18){
    line(lip,7,[256-mw,corner,256,center-6,256+mw,corner]);
   }else{

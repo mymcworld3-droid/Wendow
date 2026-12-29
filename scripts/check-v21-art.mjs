@@ -10,9 +10,9 @@ globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>new
  createLinearGradient(){return {addColorStop(t,c){stops.push(c)}}}
 },{get:(o,k)=>o[k]??(()=>{})})})};
 for(const [name,rich,yun,iris,required] of [
- ['lu_yang',false,false,'#777b9e',['warm_tapered_ends','standing_inner_collar','sweeping_pointed_fringe']],
- ['meng_jingzhou',true,false,'#7187b2',['gold_diadem_braid','forehead_short_gold_charm','standing_inner_collar']],
- ['yun_zhi',false,true,'#8496bc',['draped_hair_chain','lotus_crown_petal','temple_chain']]]){
+ ['lu_yang',false,false,'#945d37',['warm_tapered_ends','standing_inner_collar','sweeping_pointed_fringe']],
+ ['meng_jingzhou',true,false,'#397fc8',['gold_diadem_braid','forehead_short_gold_charm','standing_inner_collar']],
+ ['yun_zhi',false,true,'#9ccbeb',['draped_hair_chain','lotus_crown_petal','temple_chain']]]){
  const b=await readFile(new URL('../assets/'+name+'.glb',import.meta.url));
  const model=(await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;
  const names=[];model.traverse(o=>names.push(o.name));for(const n of required)assert.ok(names.some(x=>x.includes(n)),name+': '+n);
