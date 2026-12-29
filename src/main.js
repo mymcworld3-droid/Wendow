@@ -1,3 +1,5 @@
+import {clone as cloneNPCSource} from 'three/addons/utils/SkeletonUtils.js';
+import {createNPCFactory} from './npcs.js';
 import './style.css';
 import {createFace} from './faces.js';
 import {setupRig,animateLu,animateMeng,animateYun,animateAccessories} from './motion.js';
@@ -92,7 +94,7 @@ const rainCount=2100, rainPos=new Float32Array(rainCount*6),rainSeeds=[];
 for(let i=0;i<rainCount;i++)rainSeeds.push([range(-13,13),range(0,12),range(-25,45),range(.15,.40),range(6,11)]);
 const rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3).setUsage(T.DynamicDrawUsage));const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xb8d1d4,transparent:true,opacity:.36,depthWrite:false}));rain.frustumCulled=false;scene.add(rain);
 const loader=new GLTFLoader();const [l,m,y,w]=await Promise.all([luUrl,mengUrl,yunUrl,wagonUrl].map(x=>loader.loadAsync(x)));
-const lu=l.scene,meng=m.scene,yun=y.scene,wagon=w.scene;const lore=createLore();scene.add(lu,wagon,meng,yun);
+const lu=l.scene,meng=m.scene,yun=y.scene,wagon=w.scene;const npcs=createNPCFactory({lu:cloneNPCSource(lu),meng:cloneNPCSource(meng),yun:cloneNPCSource(yun)});const lore=createLore();scene.add(lu,wagon,meng,yun);
 const rig=(o)=>{const b={};o.traverse(x=>{if(x.isBone)b[x.name]={o:x,q:x.quaternion.clone()}});return b},lb=rig(lu),mb=rig(meng),yb=rig(yun);
 const luFace=createFace(lu,lb.Head.o),mengFace=createFace(meng,mb.Head.o,true),yunFace=createFace(yun,yb.Head.o,false,true);
 const W= wagon.getObjectByName('Carriage'), H=wagon.getObjectByName('Horse');W.scale.x=1.45;const carRestPos=W.position.clone(),carRestQ=W.quaternion.clone(),rollAxis=new T.Vector3(0,0,1);
@@ -103,7 +105,7 @@ const sc=document.createElement('canvas');sc.width=sc.height=128;const ctx=sc.ge
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const cam=(p,target,fov=40)=>{camera.position.set(...p);camera.lookAt(...target);camera.fov=fov;camera.updateProjectionMatrix()};
 const attention=createAttention({lu:{model:lu,rig:luRig,face:luFace},meng:{model:meng,rig:mengRig,face:mengFace},yun:{model:yun,rig:yunRig,face:yunFace}});
-const finale=createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yunRig,luFace,mengFace,yunFace,animateHorse,carriage:W,carRestPos,carRestQ});
+const finale=createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yunRig,luFace,mengFace,yunFace,animateHorse,carriage:W,carRestPos,carRestQ,npcs});
 function display(t,real){
  $('title').style.opacity=String((1-smooth((t-2.25)/1.1))*smooth(t/.45));
  $('end').style.opacity=String(smooth((t-242.5)/.65));

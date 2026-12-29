@@ -19,9 +19,9 @@ function facialGeometry(){
  for(let i=0;i<p.count;i++)p.setZ(i,facialDepth(p.getX(i),2.265+p.getY(i)));
  g.computeVertexNormals();return g;
 }
-export function createFace(model,head,rich=false,yun=false){
+export function createFace(model,head,rich=false,yun=false,npc=null){
  const role=yun?'yun':rich?'meng':'lu';
- const canvas=document.createElement('canvas');canvas.width=768;canvas.height=768;const c=canvas.getContext('2d');c.scale(1.5,1.5);
+ const canvas=document.createElement('canvas');canvas.width=npc?.resolution||768;canvas.height=canvas.width;const c=canvas.getContext('2d');c.scale(canvas.width/512,canvas.width/512);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const mat=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
  // A transparent decal plane fixed to the Head bone; it follows all head motion.
@@ -29,22 +29,34 @@ export function createFace(model,head,rich=false,yun=false){
  model.traverse(o=>{if(o.name.includes('FacePreview'))o.visible=false;});
  model.updateMatrixWorld(true);head.updateMatrixWorld(true);
  face.position.set(0,2.265,0);model.add(face);head.attach(face);head.scale.multiplyScalar(.99);
+ const npcIris=npc?new T.Color(npc.iris):null;
+ const npcInk=npc?.elder?'#6a6058':'#2b292f';
+ const irisDark=npcIris?.clone().multiplyScalar(.38).getStyle();
+ const irisLight=npcIris?.clone().lerp(new T.Color('#f0e5d1'),.55).getStyle();
  const ellipse=(x,y,rx,ry,fill)=>{c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
  const line=(color,width,points)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.moveTo(points[0],points[1]);for(let j=2;j<points.length;j+=4)c.quadraticCurveTo(points[j],points[j+1],points[j+2],points[j+3]);c.stroke()};
  let lastExpression=null;
  function draw(t,real=t,gaze=null){
   c.clearRect(0,0,512,512);
-  const e=expression(role,t),active=cue(t);
-  const speaking=active?.[2]===role;
+  const active=cue(t),seed=npc?.seed??0;
+  const smoothNotice=npc?ease((t-220.4-(seed%5)*.13)/1.7):0;
+  const e=npc?{
+    name:'npc',open:(npc.elder?.74:.90)+(seed%4-1.5)*.035+smoothNotice*(npc.kind==='applicant'?.19:.04),
+    width:(npc.elder?1.04:.95)+(seed%3)*.035,lid:npc.elder?.13:.015,
+    brow:(npc.elder?.06:.015)+smoothNotice*.14,inner:(npc.elder?.04:-.035)+(seed%3)*.025,
+    asym:.07*Math.sin(real*.56+seed),smile:npc.elder?.24:npc.kind==='disciple'?.09:.15+(seed%5)*.035,
+    tension:npc.elder?.12:.07,shock:0,gx:0,gy:0,pupil:npc.elder?.86:.96+(seed%4)*.023
+  }:expression(role,t);
+  const speaking=active?.[2]===(npc?.elder?'elder':npc?'npc':role);
   const say=speaking?talk(real,fromStory(active[0]),fromStory(active[1]),rich?.7:yun?1.3:.2):0;
   // Deterministic independent blinks use presentation time; no slow-motion eyelids
   // during the cultivation montage, no cross-character synchronized blinks.
-  const cycle=(real+(rich?1.7:yun?3.1:.3)+.50*Math.sin(real*.64+role.length)+.19*Math.sin(real*.29))%(yun?4.9:rich?3.8:4.3);
+  const cycle=(real+(npc?seed*1.137:rich?1.7:yun?3.1:.3)+.50*Math.sin(real*.64+role.length)+.19*Math.sin(real*.29))%(npc?3.7+(seed%7)*.21:yun?4.9:rich?3.8:4.3);
   const b=Math.max(0,1-Math.abs(cycle-2.9)/.13);
-  const blink=Math.max(b,blinkAt(t,rich?[15.5,38.6,79.5,95.3,141.4,167.2]:yun?[107.32,116.1,140.0,148.4,182.15]:[4.8,9.35,11.65,30.55,37.1,75.6,119.25,138.25,163.55]));
+  const blink=npc?b:Math.max(b,blinkAt(t,rich?[15.5,38.6,79.5,95.3,141.4,167.2]:yun?[107.32,116.1,140.0,148.4,182.15]:[4.8,9.35,11.65,30.55,37.1,75.6,119.25,138.25,163.55]));
   const emphasis=speaking?.075*Math.sin(real*5.9):0;
   const saccade=Math.sin(real*1.17+role.length)*1.6;
-  const ink=yun?'#2f2541':rich?'#273041':'#252935';
+  const ink=npc?npcInk:yun?'#2f2541':rich?'#273041':'#252935';
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
   for(const side of [-1,1]){
    const x=256+side*104,y=191;
@@ -59,7 +71,7 @@ export function createFace(model,head,rich=false,yun=false){
    const by=111-e.brow*40-side*e.asym*36-emphasis*18;
    const bl=by-side*e.inner*30,br=by+side*e.inner*30;
    const arch=11+Math.max(0,e.brow)*10-Math.max(0,-e.inner)*7;
-   c.fillStyle=ink;c.beginPath();c.moveTo(x-w-3,bl);
+   c.fillStyle=npc?.elder?'#a39d91':ink;c.beginPath();c.moveTo(x-w-3,bl);
    c.quadraticCurveTo(x,by-arch,x+w+3,br+1);
    c.lineTo(x+w,br+3);c.quadraticCurveTo(x,by-arch+8,x-w,bl+7);c.closePath();c.fill();
    // Closed happy eyes have an upward crescent; neutral blinks close more flatly.
@@ -74,9 +86,9 @@ export function createFace(model,head,rich=false,yun=false){
    c.bezierCurveTo(x+w*.55,y+h*.93-lift,x-w*.54,y+h*.92-lift,x-w,leftY+2);c.closePath();
    c.fillStyle='#fffdf7';c.fill();c.clip();
    const iris=c.createLinearGradient(x,y-h,x,y+h);
-   iris.addColorStop(0,yun?'#372a51':rich?'#243b57':'#313543');
-   iris.addColorStop(.60,yun?'#8270a9':rich?'#5684aa':'#656e89');
-   iris.addColorStop(1,yun?'#cbb6df':rich?'#abcde1':'#b9c0ce');
+   iris.addColorStop(0,npc?irisDark:yun?'#372a51':rich?'#243b57':'#313543');
+   iris.addColorStop(.60,npc?npcIris.getStyle():yun?'#8270a9':rich?'#5684aa':'#656e89');
+   iris.addColorStop(1,npc?irisLight:yun?'#cbb6df':rich?'#abcde1':'#b9c0ce');
    const eyeRx=(yun?27:25)*e.pupil,eyeRy=36*e.pupil;
    const ix=x+gx+side*.5,iy=y+3+gy;
    ellipse(ix,iy,eyeRx,eyeRy,ink);
@@ -92,6 +104,11 @@ export function createFace(model,head,rich=false,yun=false){
    if(yun){const xx=x+side*w;line(ink,6,[xx-side*4,y-3,xx+side*8,y-13,xx+side*13,y-19]);}
    if(e.smile>.35||e.name==='sheepish'){
     ellipse(x,y+57,27,8,e.name==='sheepish'?'rgba(196,96,86,.21)':'rgba(204,115,105,.11)');
+   }
+   if(npc?.elder){
+    line('rgba(97,71,57,.35)',3,[x-w-9,y+14,x-w-20,y+21,x-w-19,y+27]);
+    line('rgba(97,71,57,.28)',3,[x+w+8,y+12,x+w+16,y+19,x+w+20,y+22]);
+    line('rgba(114,76,59,.26)',3,[x-w*.65,y+48,x,y+57,x+w*.63,y+45]);
    }
    if(e.tension>.65)line('rgba(91,58,47,.36)',3,[x+side*17,y+49,x+side*22,y+54,x+side*29,y+52]);
   }

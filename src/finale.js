@@ -1,3 +1,4 @@
+import {APPLICANT_PALETTES,CORE_PALETTES,ELDER_PALETTE,poseNPC,drawNPCFace} from './npcs.js';
 import {sanctuary} from './sanctuary.js';
 import * as T from 'three';
 import {animateLu,animateMeng,animateYun,finalePose,animateAccessories} from './motion.js';
@@ -5,7 +6,7 @@ import {cue} from './story.js';
 import {createAttention,idleBeat} from './attention.js';
 const clamp=x=>Math.max(0,Math.min(1,x)),sm=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
 const TAU=Math.PI*2;
-export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yunRig,luFace,mengFace,yunFace,animateHorse,carriage,carRestPos,carRestQ}){
+export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yunRig,luFace,mengFace,yunFace,animateHorse,carriage,carRestPos,carRestQ,npcs}){
  const world=new T.Scene();world.background=new T.Color('#b0d9ed');world.fog=new T.Fog('#cbdedb',58,151);
  const hemi=new T.HemisphereLight('#fff4db','#6f9082',2.2);world.add(hemi);
  const sun=new T.DirectionalLight('#fff1cd',3.4);sun.position.set(-14,25,-11);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:70});sun.shadow.normalBias=.027;sun.shadow.bias=-.0003;sun.shadow.radius=3;world.add(sun);world.add(sun.target);
@@ -82,27 +83,28 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  const veil=M(new T.PlaneGeometry(47,17),new T.MeshBasicMaterial({color:'#3d5868',transparent:true,opacity:.43,side:T.DoubleSide,depthWrite:false}),0,8.5,-23.5);
  const vmat=new T.MeshBasicMaterial({color:'#f6d798',transparent:true,opacity:.65,side:T.DoubleSide,depthWrite:false});
  for(const x of [-18,18])cyl(.07,.07,16,vmat,x,8,-23);
- // Small original block-style extras, with distinct patterned robes and articulated arms.
- const skin=mat('#e5bc92'),hair=mat('#292c35'),eye=mat('#252c30');
- function person(x,y,z,color,yaw=0,elder=false){
-  const g=group(x,y,z);g.rotation.y=yaw;const robe=mat(color),trim=elder?gold:cream;
-  const body=group(0,0,0,g);box(.74,1.05,.43,robe,0,1.16,0,body);box(.86,.12,.48,trim,0,.92,0,body);
-  let lap=box(.09,.5,.04,trim,-.11,1.50,.235,body);lap.rotation.z=.55;lap=box(.09,.5,.04,trim,.10,1.50,.237,body);lap.rotation.z=-.55;
-  for(let j of [-1,1]){box(.30,.65,.34,robe,j*.205,.38,0,body);box(.32,.16,.42,dark,j*.205,.08,.06,body);}
-  let head=group(0,1.85,0,body);cyl(.32,.30,.64,skin,0,.04,0,head,24);cyl(.30,.35,.20,hair,0,.33,-.015,head,24);box(.62,.41,.15,hair,0,.095,-.27,head);
-  for(let j of [-1,1]){box(.055,.085,.025,eye,j*.128,.055,.30,head);}
-  box(.10,.025,.023,eye,0,-.10,.318,head);cyl(.14,.19,.19,hair,0,.49,0,head);
-  if(elder)box(.22,.28,.06,white,0,-.22,.29,head);
-  const arms=[];for(let j of [-1,1]){let a=group(j*.49,1.59,0,body);box(.25,.58,.32,robe,0,-.27,0,a);box(.18,.14,.23,skin,0,-.59,0,a);arms.push(a);}
-  return {g,body,head,arms};
+ // Humans use the same rounded heads, detailed clothing meshes, and
+ // articulated hero armatures. Core disciples share an ivory/jade uniform.
+ const crowd=[],disciples=[],flyers=[],riders=[],cast=[];
+ for(let i=0;i<26;i++){
+  const side=i%2?1:-1,j=Math.floor(i/2),x=side*(4.9+(j%4)*1.76+(r()-.5)*.25),z=1.7+Math.floor(j/4)*3.12+r()*.55;
+  const o=npcs.spawn(APPLICANT_PALETTES[(i*3+Math.floor(i/8))%APPLICANT_PALETTES.length],{parent:world,x,z,yaw:(r()-.5)*.26,scale:.84+r()*.15,seed:i,kind:'applicant'});
+  crowd.push(o);cast.push(o);
  }
- const crowd=[];const robeColors=['#805d53','#466b7a','#6e6752','#7d7e9c','#50786d','#a77b55'];
- for(let i=0;i<26;i++){let side=i%2?1:-1,x=side*(4.8+(i%5)*1.15+r()*.6),z=1+Math.floor(i/5)*2.55+r()*.8;let o=person(x,0,z,robeColors[i%6],(r()-.5)*.47,false);o.g.scale.setScalar(.83+r()*.18);crowd.push(o);}
- const elder=person(3.4,0,-1.1,'#596d67',-.56,true);
- const disciples=[];for(let i=0;i<10;i++){let x=(i-4.5)*2.6,y=5.1+Math.abs(i-4.5)*.22,z=14+Math.abs(i-4.5)*.55;let o=person(x,y,z,'#eef1dc',Math.PI,false);o.g.scale.setScalar(1.06);disciples.push([o,y]);}
- // Floating sword conveyances and winged spirit silhouettes for the establishing shot.
- const flyers=[];
- for(let i=0;i<9;i++){const g=group(0,0,0);let sword=box(.26,.10,2.7,gold,0,0,0,g);let blade=M(new T.ConeGeometry(.30,1.0,4),cream,0,0,1.75,g);blade.rotation.x=Math.PI/2;let rider=person(0,.12,-.15,robeColors[i%6],0,false);g.add(rider.g);rider.g.position.set(0,.12,-.15);rider.g.scale.setScalar(.7);flyers.push(g);}
+ const elder=npcs.spawn(ELDER_PALETTE,{parent:world,x:3.4,z:-1.1,yaw:-.56,scale:1.035,kind:'elder',seed:37});cast.push(elder);
+ for(let i=0;i<10;i++){
+  const x=(i-4.5)*2.6,y=5.1+Math.abs(i-4.5)*.22,z=14+Math.abs(i-4.5)*.55;
+  const o=npcs.spawn(CORE_PALETTES[(i*2+Math.floor(i/4))%3],{parent:world,x,y,z,yaw:Math.PI,scale:1.01+(i%3)*.025,kind:'disciple',seed:40+i});
+  disciples.push(o);cast.push(o);
+ }
+ // Flying sword passengers use the same weighted models. Their feet remain
+ // near the sword, and only the rider's body and accessories sway.
+ for(let i=0;i<9;i++){
+  const g=group(0,0,0);
+  box(.30,.10,2.7,gold,0,0,0,g);let blade=M(new T.ConeGeometry(.31,1.0,4),cream,0,0,1.75,g);blade.rotation.x=Math.PI/2;
+  const rider=npcs.spawn(APPLICANT_PALETTES[(i+2)%8],{parent:g,x:0,y:.075,z:-.15,scale:.78,kind:'flyer',seed:60+i});
+  riders.push(rider);cast.push(rider);flyers.push(g);
+ }
  const birds=[];
  for(let i=0;i<3;i++){const g=group(0,0,0);let b=M(new T.SphereGeometry(1,10,7),white,0,0,0,g);b.scale.set(.32,.32,.91);
   const neck=cyl(.10,.15,.76,white,0,.32,.66,g);neck.rotation.x=.48;
@@ -146,10 +148,11 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
    for(let i=0;i<motes.length;i++){let a=i*2.399+t*1.1,m=motes[i];m.visible=t>220.3&&t<232.4;m.position.set(1.1+Math.cos(a)*(.35+i%6*.16),fy+((i*.17+t*.21)%2.1),fz+Math.sin(a)*(.4+i%5*.15));}
   }
   if(!onGround){lotuses.forEach(g=>g.visible=false);motes.forEach(g=>g.visible=false)}
-  for(let i=0;i<disciples.length;i++){const [o,y]=disciples[i];o.g.position.y=y+.055*Math.sin(t*1.8+i);const bow=sm((t-228.8)/.7)*(1-sm((t-230.0)/.65));o.body.rotation.x=.28*bow+.018*Math.sin(real*.95+i);o.head.rotation.y=.17*Math.sin(real*.36+i*.7);o.head.rotation.x=.025*Math.sin(real*.84+i);o.arms[0].rotation.x=-.64*bow+.025*Math.sin(real*.85+i);o.arms[1].rotation.x=-.64*bow+.025*Math.sin(real*.82+i*1.7);}
-  for(let i=0;i<crowd.length;i++){let a=crowd[i];a.head.rotation.x=-.06-.28*sm((t-222)/3);a.head.rotation.y=.16*Math.sin(real*.54+i)+.06*Math.sin(real*.92+i*1.7);a.body.rotation.z=.021*Math.sin(real*.73+i*.65);a.arms[0].rotation.x=.06*Math.sin(real*.86+i);a.arms[1].rotation.x=.045*Math.sin(real*.79+i*1.4);}
-  elder.arms[0].rotation.x=cue(t)?.[2]==='elder'?-.68+.12*Math.sin(t*3):0;
-  const gaze=attention.apply(t,real,{mode:onGround?'gate':'arrival',elder:elder.head.getWorldPosition(new T.Vector3())});
+  for(const o of cast){
+   if(o.kind==='flyer'&&o.g.parent?.visible===false)continue;
+   poseNPC(o,t,real);
+  }
+  const gaze=attention.apply(t,real,{mode:onGround?'gate':'arrival',elder:elder.bones.Head.b.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.30,0))});
   animateAccessories(luRig,'lu',t,real);animateAccessories(mengRig,'meng',t,real);animateAccessories(yunRig,'yun',t,real);
   luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);yunFace.draw(t,real,gaze.yun);
   if(t<189.8)cam([12.5,5.5,wz-6.0],[-2.3,3.4,wz+1.5],53);
@@ -158,7 +161,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   else if(t<204.7)cam([.3,2.55,3.7],[-2.45,1.45,-1],39);
   else if(t<209.8)cam([.2,2.18,2.3],[-.85,1.68,-.9],37);
   else if(t>=212.2&&t<216.4)cam([-.6,2.3+(t-212.2)*.52,1.6],[0,6.8,15],48);
-  else if(t<218.4)cam([2.5,2.4,2.8],[3.4,1.65,-1.1],37);
+  else if(t<218.4)cam([2.05,2.65,3.05],[3.4,1.89,-1.1],38);
   else if(t<220.3)cam([2.5,2.15,4.45],[-.1,1.55,-.2],40);
   else if(t<225.0){let f=clamp((t-220.3)/8.5);cam([6.0,2.6+f*4.8,-2+f*8],[1.1,1.35+f*5.2,1.0+f*12.3],47);}
   else if(t<230.4){let f=clamp((t-220.3)/8.5);cam([8-6*sm((t-225)/4.9),4.3+f*2,-3+f*5],[.5,5.8,13],49);}
@@ -166,7 +169,8 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   else if(t<239.6)cam([-.15,2.2,3.0],[-1.8,1.6,-.95],46);
   else if(t<242.5)cam([1.7,7.0,8.0],[1.1,6.95,13.32],37);
   else cam([10.0,6.0,-6.0],[0,12,25],53);
+  for(const o of cast)drawNPCFace(o,t,real,camera);
   renderer.render(world,camera);
  }
- return {render,world};
+ return {render,world,cast};
 }

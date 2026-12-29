@@ -3,11 +3,11 @@ GitHub source branch for the private preview. This branch contains Blender gener
 
 With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run standalone`. Open Block_Animation_Preview.html with WebGL 2. Run `node scripts/check-gate.mjs` for the gate scene and `node scripts/check-v16-models.mjs` for the costumes.
 
-V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
+V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V17
+# Dao-Seeking — Chapter One, Complete Chapter V18
 
-A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
+A 3:38 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
 ## Play
 Open Block_Animation_Preview.html in a modern WebGL 2 browser. All models, code and audio are embedded. Choose Play, scene selector, speed, scrub, replay or fullscreen. The subtitle selector offers bilingual (default), Traditional Chinese, English, or off.
@@ -81,3 +81,11 @@ Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinki
 - Reworked tapered fabric hems and double-piped right-closing collars, stepped sleeve bindings and boot details. Added geometry is separate in Blender and consolidated by bone and material for efficient glTF playback; all pieces follow the existing skeleton and ornament bones.
 - V15 story timing, facial rigs, hair secondary motion, horse, carriage and all 64 bilingual cues are unchanged. No new voiceovers or videos.
 - Run `node scripts/check-v16-models.mjs` for the new detail collections, normalized bone weights and finite skinned positions at 11 story samples, plus V14/V15 and horse checks. The standalone file is regenerated via `npm run standalone`.
+
+
+## V18 — unified cast production quality
+- All 46 supporting people (26 applicants, one elder, 10 core disciples, nine flying-sword cultivators) derive from the same original rounded-cylinder-headed, articulated hero rigs. The original Blender models remain unchanged; the supporting cast is generated from them at runtime.
+- Eight applicant variants, three coordinated ivory-and-jade core disciple variants, and an elder with sculpted silver beard and hair; independent palettes, sizes, hairstyles, faces and body proportions retain the original clothing trim and other details.
+- Individual head/eye attention, blinking, small gestures, breathing, hair motion, synchronized ceremonial bows, elder mouth animation and airborne rider poses. Geometry is shared within variants, batched into three skinned material groups, with independent skeletons and face textures per instance.
+- Run `node scripts/check-npcs.mjs` to test the actual GLBs, skin weights, independent bone and face state, deterministic seeking, and 11 sample finale times. The 64 bilingual cues and earlier story, horse, carriage and sanctuary assets are unchanged. Production build succeeds.
+- Live browser rendering requires WebGL 2. The cloud QA browser lacks it; playback and actual visual performance on the user's device have not been validated.
