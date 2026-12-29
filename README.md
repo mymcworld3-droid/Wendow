@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V20
+# Dao-Seeking — Chapter One, Complete Chapter V21
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -101,3 +101,11 @@ Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinki
 ## V20 — Yun Zhi's silver-haired identity pass
 - Moonlit silver-white hair with cool blue shadows, blue-violet iris gradient, more elongated almond eye contours and subtly swept upper lashes. A narrow steel-blue vertical forehead seal is present both in the editable Blender face and animated web face. All NPC palettes and independent expressions are retained; the mark is exclusive to Yun Zhi.
 - Previous costume, skirt deformation, lotus choreography, 64 bilingual cues and other characters are unchanged. `node scripts/check-yun-identity.mjs` verifies the exported GLB's hair material and the forehead seal across multiple expression frames; `node scripts/check-lotus.mjs` and `node scripts/check-npcs.mjs` check preserved scene motion. The Blender model's close-up was inspected; live browser rendering has not been verified.
+
+## V21 — Refined comic-inspired face and costume art
+
+- Separate tapered anime eye silhouettes, upper lash wings, partial lower contours, colored irises and eyebrows for all three leads; existing expression, gaze, blink and dialogue animation remains active.
+- Yun Zhi: silver-white layered waves, blue-silver lotus comb, delicate temple chains, pale silk trim, embroidered lotus details and gold wrist bells.
+- Meng Jingzhou: refined gold diadem, pale standing collar with knot clasp, navy/cyan shoulder layers, gold botanical embroidery and ivory sleeves.
+- Lu Yang: slanted gray-violet eyes, sharp swept dark hair with warmer ponytail tips, upright ivory collar, slate-violet travel clothes and subtle braid.
+- Original stylized 3D proportions, rigged accessories, existing chapter, bilingual subtitles and playback unchanged.

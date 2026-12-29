@@ -44,7 +44,7 @@ function recolor(material,p){
  if(n==='tonal woven embroidery')return mixColor(a,t,.43);
  if(n==='deep collar binding')return mixColor(a,'#25373d',.42);
  if(n==='light woven piping'||n==='braided silk cord')return mixColor(a,t,.5);
- if(n==='trim'||/gold thread|embroidered thread|metal|gold relief|silver hair/.test(n))return hex(t);
+ if(n==='trim'||/gold thread|silver silk trim|embroidered thread|metal|gold relief|silver hair/.test(n))return hex(t);
  if(/jade|gemstone/.test(n))return hex(p.core?'#7ba79b':p.iris);
  return material.color.clone();
 }
@@ -89,7 +89,7 @@ function buildTemplate(source,p){
  for(const o of parts){
   // Use the same animated face decal as the protagonists. Mud and a few
   // heroine-specific dangling ornaments are omitted for clean sect dress.
-  const drop=/FacePreview|AnimatedFace|Mesh_mud_|temple_chain|lilac_bead|pendant_tip|V16_Detail_Ornament/.test(o.name);
+  const drop=/FacePreview|AnimatedFace|Mesh_mud_|temple_chain|lilac_bead|pendant_tip|V16_Detail_Ornament|V21_gold_diadem|V21_diadem_bead|V21_crown_blue_drop|V21_forehead_|V21_silver_blue_temple|V21_draped_hair|V21_hair_chain_node|V21_silver_hair_pin|V21_lotus_crown_petal/.test(o.name);
   if(!drop&&o.isSkinnedMesh){
    const g=o.geometry.clone();
    g.deleteAttribute('uv');

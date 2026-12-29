@@ -21,7 +21,7 @@ function facialGeometry(){
 }
 export function createFace(model,head,rich=false,yun=false,npc=null){
  const role=yun?'yun':rich?'meng':'lu',senior=yun&&!npc;
- const canvas=document.createElement('canvas');canvas.width=npc?.resolution||768;canvas.height=canvas.width;const c=canvas.getContext('2d');c.scale(canvas.width/512,canvas.width/512);
+ const canvas=document.createElement('canvas');canvas.width=npc?.resolution||1024;canvas.height=canvas.width;const c=canvas.getContext('2d');c.scale(canvas.width/512,canvas.width/512);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const mat=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
  // A transparent decal plane fixed to the Head bone; it follows all head motion.
@@ -35,6 +35,53 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
  const irisLight=npcIris?.clone().lerp(new T.Color('#f0e5d1'),.55).getStyle();
  const ellipse=(x,y,rx,ry,fill)=>{c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
  const line=(color,width,points)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.moveTo(points[0],points[1]);for(let j=2;j<points.length;j+=4)c.quadraticCurveTo(points[j],points[j+1],points[j+2],points[j+3]);c.stroke()};
+ // V21: a tapered, hand-inked upper lid and partial lower lid, instead
+ // of a uniform oval border. In side-local coordinates the outer tip is +w.
+ const comic={yun:{w:76,h:57,tilt:9,lash:13,iris:['#323a60','#8496bc','#c5c5ee'],r:30,ry:39},
+  lu:{w:72,h:46,tilt:10,lash:10,iris:['#333549','#777b9e','#b9becf'],r:27,ry:33},
+  meng:{w:74,h:53,tilt:5,lash:11,iris:['#273953','#7187b2','#b3d5e8'],r:29,ry:37}}[role];
+ function comicEye(side,x,y,e,blink,emphasis,gx,gy,ink){
+  const a=comic,w=a.w*e.width,h=a.h*Math.max(.07,e.open+emphasis)*(1-Math.min(1,blink));
+  const tilt=a.tilt-e.inner*15,iy=y+tilt*.64,oy=y-tilt;
+  const lift=e.lid*9,by=111-e.brow*40-side*e.asym*36-emphasis*18;
+  const M=(u,v)=>c.moveTo(x+side*u,v),L=(u,v)=>c.lineTo(x+side*u,v),
+   B=(u,v,q,r,k,z)=>c.bezierCurveTo(x+side*u,v,x+side*q,r,x+side*k,z),
+   Q=(u,v,q,r)=>c.quadraticCurveTo(x+side*u,v,x+side*q,r);
+  const start=()=>c.beginPath(),fill=col=>{c.fillStyle=col;c.closePath();c.fill()},
+   stroke=(col,width)=>{c.strokeStyle=col;c.lineWidth=width;c.lineCap='round';c.stroke()};
+  // Brows: thicker near the nose and fading to a fine lifted point.
+  const bi=by+e.inner*30,bo=by-e.inner*24-2;
+  start();M(-w-1,bi+4);B(-w*.55,bi-20,w*.28,by-20,w+5,bo);
+  B(w*.31,by-8,-w*.53,bi-7,-w-1,bi+12);fill(ink);
+  const delighted=e.smile>.76&&e.lid>.55;
+  if(blink>.91||delighted){start();M(-w,iy);Q(0,y-(delighted?25:5),w,oy);stroke(ink,7);return;}
+  const top=()=>B(-w*.56,y-h*.78,w*.38,y-h*1.04-lift*.17,w,oy);
+  start();M(-w,iy);top();B(w*.58,y+h*.68-lift,-w*.44,y+h*.77-lift,-w,iy);c.closePath();
+  c.fillStyle='#fffaf5';c.fill();c.save();c.clip();
+  const iris=c.createLinearGradient(x,y-h,x,y+h);
+  iris.addColorStop(0,a.iris[0]);iris.addColorStop(.55,a.iris[1]);iris.addColorStop(1,a.iris[2]);
+  const rx=a.r*e.pupil,ry=a.ry*e.pupil,ix=x+Math.max(-w*.5,Math.min(w*.5,gx)),cy=y+gy-3;
+  ellipse(ix,cy,rx,ry,ink);ellipse(ix,cy+1,rx*.87,ry*.94,iris);
+  ellipse(ix,cy-2,rx*.44,ry*.64,'#202436');
+  const shadow=c.createLinearGradient(x,y-h,x,y+h*.38);
+  shadow.addColorStop(0,'rgba(41,35,60,.43)');shadow.addColorStop(1,'rgba(41,35,60,0)');
+  c.fillStyle=shadow;c.fillRect(x-w,y-h-10,w*2,h*1.6+10);
+  ellipse(ix-rx*.34,cy-ry*.39,6.5*e.pupil,8.1*e.pupil,'#ffffff');
+  ellipse(ix+rx*.39,cy+ry*.37,3.0*e.pupil,3.8*e.pupil,'#eef1fb');
+  c.restore();
+  // The upper line has a sharp wing, not a constant-width ring.
+  start();M(-w,iy);top();L(w+(senior?15:9),oy-(senior?12:6));
+  B(w*.48,y-h*1.06-a.lash,-w*.46,y-h*.90-a.lash,-w,iy);fill(ink);
+  start();M(-w+3,iy+3);Q(-w*.73,y+h*.41,-w*.49,y+h*.48-lift);stroke('rgba(48,37,51,.64)',2.3);
+  start();M(w*.21,y+h*.51-lift);Q(w*.73,y+h*.39-lift,w,oy);stroke(ink,2.8);
+  // Only the outer upper lashes are pronounced; Yun's are longer and finer.
+  for(let j=0;j<(senior?3:1);j++){
+   const u=w*(.69+j*.13),z=y-h*(.58-j*.19);
+   start();M(u-5,z+3);Q(u+6,z-4,u+(senior?16:10),z-(senior?14:7));Q(u+6,z+4,u-5,z+5);fill(ink);
+  }
+  if(senior){start();M(w*.57,y+h*.42-lift);Q(w*.67,y+h*.54-lift,w*.75,y+h*.47-lift);stroke(ink,1.8);}
+  start();M(-w*.79,iy-13);B(-w*.32,y-h*.88-17,w*.45,y-h*1.01-15,w*.87,oy-12);stroke('rgba(111,73,76,.52)',2.7);
+ }
  let lastExpression=null;
  function draw(t,real=t,gaze=null){
   c.clearRect(0,0,512,512);
@@ -60,6 +107,11 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
   for(const side of [-1,1]){
    const x=256+side*104,y=191;
+   if(!npc){
+    comicEye(side,x,y,e,blink,emphasis,gx,gy,ink);
+    if(e.name==='sheepish')ellipse(x,y+57,25,7,'rgba(196,96,86,.15)');
+    continue;
+   }
    const w=(senior?68:yun?64:rich?63:62)*e.width;
    const open=Math.max(.08,e.open+emphasis)*(1-Math.min(1,blink));
    const h=(senior?39:yun?43:rich?41:44)*open;
