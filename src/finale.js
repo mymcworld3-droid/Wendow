@@ -1,4 +1,5 @@
 import {createLotusPath} from './lotus.js';
+import {createRevealAura,auraState,revealShot} from './aura.js';
 import {APPLICANT_PALETTES,CORE_PALETTES,ELDER_PALETTE,poseNPC,drawNPCFace} from './npcs.js';
 import {sanctuary} from './sanctuary.js';
 import * as T from 'three';
@@ -117,7 +118,8 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  const mkShadow=(x,z,sx,sz)=>{const m=M(new T.PlaneGeometry(sx,sz),sombra,x,.015,z);m.rotation.x=-Math.PI/2;return m;};
  crowd.forEach(a=>mkShadow(a.g.position.x,a.g.position.z,1.6,1.1));mkShadow(3.4,-1.1,1.6,1.1);
  const heroShadows=[mkShadow(-.85,-.9,1.8,1.4),mkShadow(-2.7,-1,1.8,1.4),mkShadow(1.1,1,1.8,1.4)];
- const lotusPathFX=createLotusPath(world);
+ const lotusPathFX=createLotusPath(world),revealAura=createRevealAura(world);
+ const normalSky=new T.Color('#b0d9ed'),auraSky=new T.Color('#7695b2'),normalFog=new T.Color('#cbdedb'),auraFog=new T.Color('#aac4da');
  // A warm amber pool of light around the lotus ascent, with drifting motes.
  const motes=[];for(let i=0;i<45;i++){let o=M(new T.SphereGeometry(.035+r()*.025,5,4),vmat,0,0,0);motes.push(o);}
  const attention=createAttention({lu:{model:lu,rig:luRig,face:luFace},meng:{model:meng,rig:mengRig,face:mengFace},yun:{model:yun,rig:yunRig,face:yunFace}});
@@ -126,7 +128,12 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  function render(t,real){
   mount();updateSanctuary(t);const s=sm((t-186.8)/12.0),wz=mix(-21,-5.5,s);
   carriage.position.copy(carRestPos);carriage.quaternion.copy(carRestQ);wagon.position.set(-1.2,0,wz);animateHorse(t,wz, t<198.8?1.65:0);
-  const daylight=sm((t-186.8)/1.2);hemi.intensity=1.35+.65*daylight;sun.intensity=1.1+1.85*daylight;
+  const daylight=sm((t-186.8)/1.2),aura=auraState(t);
+  hemi.intensity=(1.35+.65*daylight)*(1-.22*aura.level);
+  sun.intensity=(1.1+1.85*daylight)*(1-.16*aura.level);
+  fill.intensity=1+.20*aura.level;
+  world.background.copy(normalSky).lerp(auraSky,.38*aura.level);
+  world.fog.color.copy(normalFog).lerp(auraFog,.25*aura.level);
   for(let i=0;i<seeds.length;i++){let [x,y,z,len,v]=seeds[i],yy=((y-t*v)%14+14)%14,j=i*6;rp[j]=x+.1*yy;rp[j+1]=yy;rp[j+2]=z;rp[j+3]=x+.1*(yy+len);rp[j+4]=yy+len;rp[j+5]=z+.02;}rg.attributes.position.needsUpdate=true;
   ward.rotation.z=(t-186)*.012;for(let i=0;i<clouds.length;i++){let [o,x]=clouds[i];o.position.x=x+Math.sin(t*.09+i)*4;}
   for(let i=0;i<flyers.length;i++){let g=flyers[i],p=((t-186.8)*.075+i*.115)%1;g.position.set((i%2?1:-1)*(35*(1-p)+5+i*.35),10+i%4*3+5*p,-8+62*p);g.rotation.y=(i%2?-.51:.51);g.visible=t<200;}
@@ -146,6 +153,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
    for(let i=0;i<motes.length;i++){let a=i*2.399+t*1.1,m=motes[i];m.visible=t>220.3&&t<232.4;m.position.set(1.1+Math.cos(a)*(.35+i%6*.16),fy+((i*.17+t*.21)%2.1),fz+Math.sin(a)*(.4+i%5*.15));}
   }
   if(!onGround){lotusPathFX.update(0);motes.forEach(g=>g.visible=false)}
+  revealAura.update(t,lotusPath(t));
   for(const o of cast){
    if(o.kind==='flyer'&&o.g.parent?.visible===false)continue;
    poseNPC(o,t,real);
@@ -163,12 +171,12 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   else if(t<220.3)cam([2.5,2.15,4.45],[-.1,1.55,-.2],40);
   else if(t<224.65){const p=lotusPath(t),f=sm((t-220.3)/4.35);cam([5.0-.65*f, p.y+2.25,p.z+4.9],[1.1,p.y+1.22,p.z+.1],40);}
   else if(t<230.4){const p=lotusPath(t),f=sm((t-224.65)/5.75);cam([7.8-4.8*f,p.y+2.1,p.z+4.7-10.2*f],[1.1,p.y+1.32,p.z+.1],45+4*(1-f));}
-  else if(t<238.1)cam([2.5,7.4,7.4],[1.1,6.95,13.32],40);
+  else if(t<238.1){const shot=revealShot(t);cam(shot.position,shot.target,shot.fov);}
   else if(t<239.6)cam([-.15,2.2,3.0],[-1.8,1.6,-.95],46);
   else if(t<242.5)cam([1.7,7.0,8.0],[1.1,6.95,13.32],37);
   else cam([10.0,6.0,-6.0],[0,12,25],53);
   for(const o of cast)drawNPCFace(o,t,real,camera);
   renderer.render(world,camera);
  }
- return {render,world,cast,lotusPathFX};
+ return {render,world,cast,lotusPathFX,revealAura};
 }

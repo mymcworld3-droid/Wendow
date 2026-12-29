@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V25
+# Dao-Seeking — Chapter One, Complete Chapter V26
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -123,3 +123,7 @@ Restored a stable eye spacing, restrained dynamic aperture and lip deformation, 
 ## V25 — Rainy-road carriage entrance
 - Lu walks alone until the wide reveal shot at story time 9.6 s. The horse and carriage then approach from behind with a real-time distance curve and smoothly brake to the original boarding anchor.
 - Horse gait, wheels, carriage suspension, passenger position, shadows and cabin rain masking follow the same travel/visibility state; Lu turns toward the sound. All dialogue and later scenes remain unchanged.
+
+## V26 — Yun Zhi identity reveal aura
+- The final lotus platform gathers a soft pearl-blue/gold aureole, curved energy wisps, drifting white petals and sparks. Two story-timed, outward pressure rings accent the identity reveal and formal declaration.
+- A lower, advancing camera, a subdued, cooler environment, local rim light and delicate cloth/hair movement reinforce her authority without altering character proportions or the lotus foot contacts. All 64 bilingual dialogue cues and prior scenes are unchanged. No new music or video.

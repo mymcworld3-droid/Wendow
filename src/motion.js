@@ -2,6 +2,7 @@ import {cue,wagonZ} from './story.js';
 import * as T from 'three';
 import {idleBeat} from './attention.js';
 import {fromStory} from './timing.js';
+import {auraState} from './aura.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const Q=()=>new T.Quaternion();
 export const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -231,10 +232,11 @@ export function animateAccessories(r,role,t,real=fromStory(t)){
  if(!r.model.visible)return;
  const travelling=role==='lu'&&t<20||role==='yun'&&t>=98&&t<115.25||role==='yun'&&t>=220.3&&t<229.1;
  const ascent=role==='yun'&&t>=220.3&&t<230.12;
- const a=ascent?.095:travelling?.048:.018,phase=role==='yun'?2.3:role==='meng'?1.2:0;
- fk(r,'HairTail',a*Math.sin(real*(ascent?2.1:2.6)+phase)+(ascent?.075:0),a*.62*Math.cos(real*(ascent?1.5:1.7)+phase),a*.85*Math.sin(real*(ascent?1.8:2.1)+phase));
+ const ceremonial=role==='yun'?auraState(t).level:0;
+ const a=(ascent?.095:travelling?.048:.018)+.052*ceremonial,phase=role==='yun'?2.3:role==='meng'?1.2:0;
+ fk(r,'HairTail',a*Math.sin(real*(ascent?2.1:2.6)+phase)+(ascent?.075:0)+.036*ceremonial,a*.62*Math.cos(real*(ascent?1.5:1.7)+phase),a*.85*Math.sin(real*(ascent?1.8:2.1)+phase));
  if(role==='yun')updateSkirt(r,t,real);
- for(const [side,sign] of [['L',1],['R',-1]])fk(r,'Ornament_'+side,.045*Math.sin(real*2.9+sign*.4),.018*Math.sin(real*1.5+phase),.032*Math.cos(real*3.4+sign*.7));
+ for(const [side,sign] of [['L',1],['R',-1]])fk(r,'Ornament_'+side,(.045+.032*ceremonial)*Math.sin(real*2.9+sign*.4),.018*Math.sin(real*1.5+phase),(.032+.024*ceremonial)*Math.cos(real*3.4+sign*.7));
 }
 
 // Yun Zhi's ceremonial lotus step is not a walk cycle. Her center glides
@@ -316,14 +318,15 @@ export function poseLotusYun(r,t,real=fromStory(t)){
 // armature still controls the drape through the legs and knees.
 function updateSkirt(r,t,real){
  const airborne=smooth((t-LOTUS_START)/.65)*(1-smooth((t-LOTUS_ARRIVE)/1.05));
+ const ceremonial=auraState(t).level;
  const seated=(t>=112&&t<199.8)?smooth((t-112)/3):0;
  const walk=t>=98&&t<107.4?1:0;
  for(const {o,attr,rest} of r.skirt||[]){
   for(let i=0;i<attr.count;i++){
    const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],d=clamp((1.12-y)/1.0),ang=Math.atan2(z,x),hem=d*d;
-   const wave=hem*((.010+.020*walk+.043*airborne)*Math.sin(real*2.35+ang*2.6+d*1.8));
+   const wave=hem*((.010+.020*walk+.043*airborne+.026*ceremonial)*Math.sin(real*2.35+ang*2.6+d*1.8));
    // Backward drift while rising, very slight side sway; reduce wind seated.
-   const shift=airborne*hem*(-.065+.028*Math.sin(real*1.9+ang));
+   const shift=airborne*hem*(-.065+.028*Math.sin(real*1.9+ang))+ceremonial*hem*(-.035+.025*Math.sin(real*1.8+ang));
    attr.setXYZ(i,x+wave*Math.cos(ang)*(1-.7*seated),y+hem*(.010+.032*airborne)*Math.sin(real*2.05+ang),z+wave*Math.sin(ang)+shift);
   }
   attr.needsUpdate=true;o.geometry.computeVertexNormals();
