@@ -3,7 +3,7 @@ import {createNPCFactory} from './npcs.js';
 import './style.css';
 import {createFace} from './faces.js';
 import {setupRig,animateLu,animateMeng,animateYun,animateAccessories} from './motion.js';
-import {dialogue,cue,names,namesZh,formatTime,wagonZ} from './story.js';
+import {dialogue,cue,names,namesZh,formatTime,wagonZ,carriageVisible,carriageReveal,approachShot,approachShotEnd} from './story.js';
 import {duration,toStory,fromStory,toLegacy,fadeAt} from './timing.js';
 import {createLore} from './lore.js';
 import {createHorseMotion} from './horse.js';
@@ -116,6 +116,7 @@ function display(t,real){
 }
 function render(real){
  real=clamp(real,0,duration);const t=toStory(real);
+ const carriageOn=carriageVisible(t);wagon.visible=meng.visible=carriageOn;carShadow.visible=horseShadow.visible=carriageOn;
  if(t>=186.8){
   lore.draw(toLegacy(real),t);
   const boardingFade=smooth((t-199.22)/.36)*smooth((200.25-t)/.4);
@@ -142,13 +143,17 @@ function render(real){
  yunShadow.visible=t>=98&&t<109.66;yunShadow.position.set(yun.position.x,-.043,yun.position.z);
  const gaze=attention.apply(t,real);animateAccessories(luRig,'lu',t,real);animateAccessories(mengRig,'meng',t,real);animateAccessories(yunRig,'yun',t,real);luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);if(yun.visible)yunFace.draw(t,real,gaze.yun);
  // Camera key/fill lights follow the moving carriage; the forest remains a real scene.
- key.position.set(-3,8,wagz+4);key.target.position.set(0,0,wagz);key.target.updateMatrixWorld();edge.position.set(4,3,wagz-8);
+ const lightZ=t<carriageReveal?luz:luz+(wagz-luz)*smooth((t-carriageReveal)/2.4);
+ key.position.set(-3,8,lightZ+4);key.target.position.set(0,0,lightZ);key.target.updateMatrixWorld();edge.position.set(4,3,lightZ-8);
  if(vision){camera.filmOffset=-12.7;cam([2.10,3.30,wagz+.38],[-.63,3.10,wagz-2.12],40);}
  else if(t<3.7)cam([6.2-t*.47,3.15-t*.20,luz+6.1-t*.43],[lux,1.35,luz+.2],42);
  else if(t<5.6)cam([lux+3.4,1.90,luz+3.8],[lux,1.35,luz],39);
  else if(t<7.7)cam([lux+1.12,2.12,luz+2.85],[lux,2.08,luz],38);
- else if(t<11)cam([lux+2.2,1.33,luz+2.2],[lux,.87,luz],42);
- else if(t<12.8)cam([lux-1.4,2.35,luz+2],[lux,2.15,luz],40);
+ else if(t<carriageReveal)cam([lux+2.2,1.33,luz+2.2],[lux,.87,luz],42);
+ // Keep Lu in the foreground and the approaching horse in the rear lane.
+ // A single wide shot makes the distance shrink continuously before the close-up.
+ else if(t<approachShotEnd){const shot=approachShot(t);cam(shot.position,shot.target,shot.fov);}
+
  else if(t<15)cam([4.3,2.50,wagz+8.90],[-.65,2.12,wagz+4.3],46);
  else if(t<20.1)cam([2.85,3.40,wagz+.03],[-.63,3.15,wagz-2.12],39);
  else if(t<23.5)cam([lux+2.5,2.25,luz+2.9],[lux,1.28,luz],43);
@@ -181,7 +186,7 @@ function render(real){
  }else if(t<184)cam([.84,3.23,wagz-.35],[-1.79,3.13,wagz-.58],40);else cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],37);
  camera.position.y+=bob*.27 + .021*Math.sin(real*.67);camera.translateX(.018*Math.sin(real*.53));if(!vision&&t>30.2&&t<183.4){camera.fov-=.35+.4*Math.sin(real*.39);camera.updateProjectionMatrix();}
  const rainCenter=t>=30.1?wagz+2.2:0;
- for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=98&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
+ for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=carriageOn&&Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=98&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
  rainGeo.attributes.position.needsUpdate=true;
  for(let {r,z0,offset,scale} of ripples){r.position.z=z0+(t>=30.1?Math.max(0,Math.round((wagz-z0)/40))*40:0);let k=(t+offset)%1.6/1.6;r.scale.setScalar(.03+k*scale);r.material.opacity=.32*(1-k)}
  display(t,real);renderer.render(scene,camera);

@@ -73,7 +73,24 @@ export const names={lu:'LU YANG',meng:'MENG JINGZHOU',yun:'YUN ZHI',narrator:'',
 export function formatTime(t){let m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
 // Piecewise integrated travel with real-time acceleration, cruising and braking.
 // Keep both boarding anchors stationary, then advance throughout each conversation.
-const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+// The carriage enters the story on a new wide shot, already walking far behind Lu.
+export const carriageReveal=9.6;
+export const carriageArrival=15.2;
+export const approachShotEnd=13.6;
+export function approachShot(t){
+ let u=Math.max(0,Math.min(1,(t-carriageReveal)/(approachShotEnd-carriageReveal)));u=u*u*(3-2*u);
+ return {position:[.85+.25*u,2.50+.12*u,7.50+.95*u],target:[.35-.25*u,1.55+.27*u,-2+.5*u],fov:43};
+}
+export const carriageVisible=t=>t>=carriageReveal;
+const revealZ=-14.5,parkZ=-2.2,brake=2.0;
+const revealReal=fromStory(carriageReveal),arrivalReal=fromStory(carriageArrival);
+const approachSpeed=(parkZ-revealZ)/(arrivalReal-revealReal-brake/2);
+function openingWagonZ(t){
+ const real=fromStory(t),remaining=arrivalReal-real;
+ if(remaining<=0)return parkZ;
+ if(remaining<brake)return parkZ-approachSpeed*remaining*remaining/(2*brake);
+ return revealZ+approachSpeed*(real-revealReal);
+}
 function trip(t,a,b,speed,ramp=1.1){
  const D=fromStory(b)-fromStory(a),u=Math.max(0,Math.min(D,fromStory(t)-fromStory(a)));
  if(u<ramp)return speed*u*u/(2*ramp);
@@ -81,7 +98,6 @@ function trip(t,a,b,speed,ramp=1.1){
  return speed*(u-ramp/2);
 }
 export function wagonZ(t){
- if(t<10)return -19+t*.85;
- if(t<15.2)return -10.5+8.3*sm((t-10)/5.2);
+ if(t<carriageArrival)return openingWagonZ(t);
  return -2.2+trip(t,30.5,99.8,1.58)+trip(t,115.8,186,1.62);
 }

@@ -113,7 +113,10 @@ export function animateLu(r,t,wagz=-2.2,real=fromStory(t)){
   lt=offset(x,y,z,0,.80,.09,1.27+.12*pull);rt=offset(x,y,z,0,-.80,.25,1.18+.18*pull);
  }else if(t<20.1){
   z=.625;y=-.095+.006*Math.sin(t*2);yaw=-Math.PI*.5*smooth((t-11)/1.2);
-  headTurn=-.12*smooth((t-11.3)/.3);headPitch=-.04;lean=.025;const s=rightYaw(yaw);
+  // Hear the horse behind him, turn over his shoulder, then settle toward the cabin.
+  const behind=smooth((t-11)/1.2)*(1-smooth((t-12.5)/2.2));
+  yaw-=.70*behind;
+  headTurn=-.12*smooth((t-11.3)/.3)-.20*behind;headPitch=-.04;lean=.025;const s=rightYaw(yaw);
   lf=V(x,floor,z).addScaledVector(s,.245);rf=V(x,floor,z).addScaledVector(s,-.245);
  }else if(t<23.5){
   // Short approach: actual stepping along the path to the carriage stair.
