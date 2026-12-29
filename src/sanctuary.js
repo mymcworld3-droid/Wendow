@@ -54,7 +54,7 @@ export function sanctuary(scene){
  hall(0,10,51,2.1,3);
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),blocks.length);
  blocks.forEach(([x,y,z,w,h,d,c,rz,rx],i)=>{o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.scale.set(w,h,d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new T.Color(colors[c]))});mesh.receiveShadow=true;scene.add(mesh);
- const sky=new T.Mesh(new T.SphereGeometry(119,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v);float a=max(dot(d,normalize(vec3(-.47,.58,1.))),0.);vec3 c=mix(vec3(1.,.88,.65),vec3(.09,.38,.61),smoothstep(.0,.82,d.y));gl_FragColor=vec4(c+vec3(1.,.74,.36)*(pow(a,26.)*.63+pow(a,950.)*2.),1.);
+ const sky=new T.Mesh(new T.SphereGeometry(119,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{pressure:{value:0}},vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;uniform float pressure;void main(){vec3 d=normalize(v);float a=max(dot(d,normalize(vec3(-.47,.58,1.))),0.);vec3 c=mix(vec3(1.,.88,.65),vec3(.09,.38,.61),smoothstep(.0,.82,d.y));vec3 sky=c+vec3(1.,.74,.36)*(pow(a,26.)*.63+pow(a,950.)*2.);sky=mix(sky,sky*vec3(.58,.73,.84),pressure*.66);gl_FragColor=vec4(sky,1.);
  #include <colorspace_fragment>
  }` }));scene.add(sky);
  const ink=new T.MeshBasicMaterial({color:0x365e61}),gilt=new T.MeshBasicMaterial({color:0xf1cb7b});
@@ -79,5 +79,5 @@ export function sanctuary(scene){
   const cliff=new T.Mesh(new T.CylinderGeometry(4,7,18,9),new T.MeshStandardMaterial({color:0x587877,flatShading:true}));cliff.position.set(s*31,9,47);scene.add(cliff);
   m.rotation.x=.16;m.position.z=41.5;
  }
- return t=>{halo.rotation.z=-.016*t;falls.forEach(m=>m.material.uniforms.t.value=t)}
+ return (t,pressure=0)=>{sky.material.uniforms.pressure.value=pressure;halo.rotation.z=-.016*t;falls.forEach(m=>m.material.uniforms.t.value=t)}
 }

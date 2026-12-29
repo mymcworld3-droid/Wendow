@@ -1,3 +1,4 @@
+import {YUN_START,YUN_STAGE} from './staging.js';
 import {cue,wagonZ} from './story.js';
 import * as T from 'three';
 import {idleBeat} from './attention.js';
@@ -245,7 +246,7 @@ export const LOTUS_START=220.3, LOTUS_ARRIVE=228.8, LOTUS_COUNT=9;
 const lotusInterval=(LOTUS_ARRIVE-LOTUS_START)/(LOTUS_COUNT-1);
 export function lotusAnchor(j){
  const f=j/(LOTUS_COUNT-1);
- return {x:1.1+(j===0||j===LOTUS_COUNT-1?0:j%2?.19:-.19),y:5.18*f,z:1+12.32*f,t:LOTUS_START+j*lotusInterval,side:j%2?'L':'R'};
+ return {x:YUN_START.x+(j===0||j===LOTUS_COUNT-1?0:j%2?.19:-.19),y:YUN_STAGE.y*f,z:YUN_START.z+(YUN_STAGE.z-YUN_START.z)*f,t:LOTUS_START+j*lotusInterval,side:j%2?'L':'R'};
 }
 export function lotusPath(t){
  let u=clamp((t-LOTUS_START)/(LOTUS_ARRIVE-LOTUS_START));
@@ -253,7 +254,7 @@ export function lotusPath(t){
  // Smooth endpoint easing, linear interior so each flower contact remains at
  // its authored cue. The little rise between flowers is deliberately restrained.
  const p=u*(LOTUS_COUNT-1),arc=Math.sin(Math.PI*(p-Math.floor(p)))**2;
- return {x:1.1,y:5.18*u+.045*arc,z:1+12.32*u,u,p};
+ return {x:YUN_START.x,y:YUN_STAGE.y*u+.045*arc,z:YUN_START.z+(YUN_STAGE.z-YUN_START.z)*u,u,p};
 }
 export function poseLotusYun(r,t,real=fromStory(t)){
  const {x,y,z,u,p}=lotusPath(t),turn=smooth((t-228.82)/1.30),yaw=Math.PI*turn;
@@ -308,6 +309,8 @@ export function poseLotusYun(r,t,real=fromStory(t)){
  const speechL=offset(x,y,z,yaw,.49,.19,1.22+.02*a.breath);
  const speechR=offset(x,y,z,yaw,-.38,.29,1.25+.035*a.shift);
  speechR.lerp(offset(x,y,z,yaw,-.47,.43,1.55),announce*.70);
+ const declaration=smooth((t-234.35)/.83)*(1-smooth((t-235.70)/1.05));
+ speechR.lerp(offset(x,y,z,yaw,-.54,.56,1.64),declaration*.90);
  l.lerp(speechL,settle);rr.lerp(speechR,settle);
  arms(r,l,rr,yaw);
  return {x,y,z,u,p,feet,pitches};

@@ -1,6 +1,7 @@
 import {createLotusPath} from './lotus.js';
-import {createRevealAura,auraState,revealShot,ascentShot} from './aura.js';
+import {createRevealAura,auraState,revealShot,ascentShot,aftermathShot} from './aura.js';
 import {APPLICANT_PALETTES,CORE_PALETTES,ELDER_PALETTE,poseNPC,drawNPCFace} from './npcs.js';
+import {discipleStation,YUN_STAGE} from './staging.js';
 import {sanctuary} from './sanctuary.js';
 import * as T from 'three';
 import {animateLu,animateMeng,animateYun,finalePose,animateAccessories,poseLotusYun,lotusPath} from './motion.js';
@@ -95,8 +96,8 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  }
  const elder=npcs.spawn(ELDER_PALETTE,{parent:world,x:3.4,z:-1.1,yaw:-.56,scale:1.035,kind:'elder',seed:37});cast.push(elder);
  for(let i=0;i<10;i++){
-  const x=(i-4.5)*2.6,y=5.1+Math.abs(i-4.5)*.22,z=14+Math.abs(i-4.5)*.55;
-  const o=npcs.spawn(CORE_PALETTES[(i*2+Math.floor(i/4))%3],{parent:world,x,y,z,yaw:Math.PI,scale:1.01+(i%3)*.025,kind:'disciple',seed:40+i});
+  const station=discipleStation(i);
+  const o=npcs.spawn(CORE_PALETTES[(i*2+Math.floor(i/4))%3],{parent:world,...station,kind:'disciple',seed:40+i});
   disciples.push(o);cast.push(o);
  }
  // Flying sword passengers use the same weighted models. Their feet remain
@@ -126,7 +127,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  const mount=()=>{for(const o of [lu,meng,yun,wagon])if(o.parent!==world)world.add(o);};
  const cam=(p,q,fov=42)=>{camera.position.set(...p);camera.lookAt(...q);camera.fov=fov;camera.filmOffset=0;camera.updateProjectionMatrix();};
  function render(t,real){
-  mount();updateSanctuary(t);const s=sm((t-186.8)/12.0),wz=mix(-21,-5.5,s);
+  mount();const s=sm((t-186.8)/12.0),wz=mix(-21,-5.5,s);
   carriage.position.copy(carRestPos);carriage.quaternion.copy(carRestQ);wagon.position.set(-1.2,0,wz);animateHorse(t,wz, t<198.8?1.65:0);
   const daylight=sm((t-186.8)/1.2),aura=auraState(t);
   // Lower actual ambient/key light and cool the sky/fog. The traveling
@@ -136,6 +137,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   fill.intensity=1-.16*aura.darkness;
   world.background.copy(normalSky).lerp(auraSky,.64*aura.darkness);
   world.fog.color.copy(normalFog).lerp(auraFog,.54*aura.darkness);
+  updateSanctuary(t,aura.darkness);
   for(let i=0;i<seeds.length;i++){let [x,y,z,len,v]=seeds[i],yy=((y-t*v)%14+14)%14,j=i*6;rp[j]=x+.1*yy;rp[j+1]=yy;rp[j+2]=z;rp[j+3]=x+.1*(yy+len);rp[j+4]=yy+len;rp[j+5]=z+.02;}rg.attributes.position.needsUpdate=true;
   ward.rotation.z=(t-186)*.012;for(let i=0;i<clouds.length;i++){let [o,x]=clouds[i];o.position.x=x+Math.sin(t*.09+i)*4;}
   for(let i=0;i<flyers.length;i++){let g=flyers[i],p=((t-186.8)*.075+i*.115)%1;g.position.set((i%2?1:-1)*(35*(1-p)+5+i*.35),10+i%4*3+5*p,-8+62*p);g.rotation.y=(i%2?-.51:.51);g.visible=t<200;}
@@ -174,7 +176,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   else if(t<230.4){const shot=ascentShot(t,lotusPath(t));cam(shot.position,shot.target,shot.fov);}
   else if(t<238.1){const shot=revealShot(t);cam(shot.position,shot.target,shot.fov);}
   else if(t<239.6)cam([-.15,2.2,3.0],[-1.8,1.6,-.95],46);
-  else if(t<242.5)cam([1.7,7.0,8.0],[1.1,6.95,13.32],37);
+  else if(t<242.5){const shot=aftermathShot(t);cam(shot.position,shot.target,shot.fov);}
   else cam([10.0,6.0,-6.0],[0,12,25],53);
   for(const o of cast)drawNPCFace(o,t,real,camera);
   renderer.render(world,camera);

@@ -41,11 +41,12 @@ for(let t=230.4;t<238.1;t+=.08){
  const shot=revealShot(t);camera.position.set(...shot.position);camera.lookAt(...shot.target);camera.fov=shot.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const root=yun.position,head=rig.b.Head.o.getWorldPosition(new T.Vector3()).project(camera),
  crown=root.clone().add(new T.Vector3(0,3.25,0)).project(camera),feet=root.clone().add(new T.Vector3(0,.12,0)).project(camera);
- assert.ok(Math.abs(head.x)<.1&&Math.abs(head.y)<.35,'head composition');
- assert.ok(crown.y<.86&&feet.y>-.91,'full-figure shot');
+ assert.ok(Math.abs(head.x)<.14&&Math.abs(head.y)<.83,'head composition '+t);
+ if(shot.kind==='verdict-wide')assert.ok(crown.y<.92&&feet.y>-.94,'full-figure verdict shot '+t);
+ if(shot.kind==='declaration-close')assert.ok(crown.y<.99,'close-up crown '+t);
  // Aura lies deeper than the face, so the head/torso depth-occlude the rings.
  const halo=a.halo.getWorldPosition(new T.Vector3()).project(camera);
- assert.ok(halo.z>head.z&&Math.abs(halo.x)<.18);
+ assert.ok(halo.z>head.z&&Math.abs(halo.x)<.3);
 }
 const sig=sample(232.27);sample(238.8);sample(0);assert.deepEqual(sample(232.27),sig);
 assert.equal(dialogue.length,64);assert.ok(dialogue.find(x=>x[0]===230.4&&x[2]==='yun'));assert.ok(dialogue.find(x=>x[0]===233.9&&x[2]==='yun'));

@@ -1,3 +1,4 @@
+import {YUN_STAGE} from './staging.js';
 import * as T from 'three';
 const TAU=Math.PI*2,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const mix=(a,b,x)=>a+(b-a)*x;
@@ -14,19 +15,40 @@ export function auraState(t){
  const power=Math.min(1,level*(.72+emphasis));
  return {level,power,darkness,haloLevel,emphasis:level*emphasis};
 }
-// Keep the earlier two ascent shots, but descend gently to a more imposing
-// viewing angle. Provide the moving path separately to avoid a rig dependency.
+// A moving side-follow arc reveals the height and shifts to a low frontal
+// vantage as Yun turns. Position depends on her actual path, not a fixed set.
 export function ascentShot(t,p){
- if(t<224.65){const f=smooth((t-AURA_BEGIN)/4.35);return {position:[5.0-.65*f,p.y+1.8-.55*f,p.z+4.9],target:[p.x,p.y+1.49,p.z+.1],fov:40};}
- const f=smooth((t-224.65)/5.75);
- return {position:[7.8-4.8*f,p.y+1.50-.45*f,p.z+4.7-10.2*f],target:[p.x,p.y+1.49+.12*f,p.z+.1],fov:45+4*(1-f)};
+ const f=smooth((t-AURA_BEGIN)/8.5),angle=mix(.24,2.54,smooth((t-222.15)/6.35)),r=mix(6.5,7.65,f);
+ if(t<HALO_BEGIN)return {
+  kind:'orbit',position:[p.x+r*Math.sin(angle),p.y+mix(1.80,.86,f),p.z+r*Math.cos(angle)],
+  target:[p.x,p.y+1.53,p.z+.06],fov:42+5*f
+ };
+ const q=smooth((t-HALO_BEGIN)/1.58);
+ return {kind:'arrival',position:[p.x+mix(5.1,3.0,q),p.y+mix(1.12,1.32,q),p.z-mix(9.0,8.3,q)],
+  target:[p.x,p.y+1.52,p.z+.4],fov:47-2*q};
 }
-// A low, gently advancing camera; the face stays readable and the whole
-// figure/lotus fits the introduction shot. The verdict is a slightly closer shot.
+// The declaration gets a deliberate editorial cut on the decisive beat:
+// approach → close-up → rapid low-angle retreat to the sect-wide tableau.
+// All timing is analytical, so pausing, replay and seeking are deterministic.
+function stageShot(kind,px,py,pz,tx,ty,tz,fov){const {x,y,z}=YUN_STAGE;return {kind,position:[x+px,y+py,z+pz],target:[x+tx,y+ty,z+tz],fov};}
 export function revealShot(t){
- const u=smooth((t-230.4)/3.5),v=smooth((t-233.9)/4.2);
- return {position:[mix(2.95,1.98,u)-.27*v,mix(6.05,6.30,u)-.06*v,mix(6.2,7.05,u)+.40*v],
- target:[1.1,mix(6.79,6.92,u)+.07*v,13.32],fov:42-2*u-.5*v};
+ if(t<233.9){
+  const f=smooth((t-230.4)/3.5);
+  return stageShot('identity',mix(1.95,.65,f),mix(.95,1.37,f),-mix(7.5,6.05,f),0,mix(1.67,1.85,f),.08,mix(43,41,f));
+ }
+ if(t<VERDICT_BEAT){
+  const f=smooth((t-233.9)/(VERDICT_BEAT-233.9));
+  return stageShot('declaration-close',mix(-1.12,-.32,f),mix(1.70,1.80,f),-mix(4.65,3.65,f),0,mix(2.00,2.19,f),0,mix(38,37,f));
+ }
+ // A hard cut on "the trials begin", then accelerate out and crane upward.
+ // The shockwave grows across the foreground, revealing the two disciple wings.
+ const f=smooth((t-VERDICT_BEAT)/2.82),age=t-VERDICT_BEAT;
+ const shake=.045*Math.sin(age*34)*Math.exp(-age*10);
+ return stageShot('verdict-wide',mix(.34,0,f)+shake,mix(.45,5.0,f)+shake*.6,-mix(7.4,18.0,f),0,mix(1.83,.55,f),mix(.18,1.65,f),mix(48,56,f));
+}
+export function aftermathShot(t){
+ const f=smooth((t-239.6)/2.9);
+ return stageShot('aftermath',mix(2.3,.8,f),mix(1.4,1.85,f),-mix(6.6,5.55,f),0,1.93,.1,40);
 }
 const basic=(color,add=false)=>new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:add?T.AdditiveBlending:T.NormalBlending});
 function mesh(parent,geo,material){const o=new T.Mesh(geo,material);parent.add(o);return o;}
@@ -121,7 +143,7 @@ export function createRevealAura(world){
  const footRing=basic('#b6f9f0'),footGlow=basic('#a1fff3',true),footGold=basic('#f8ddb0');
  ring(foot,1.45,.024,footRing);ring(foot,1.45,.16,footGlow);ring(foot,1.73,.019,footGold);
  const ripples=[];
- for(const [beat,c] of [[REVEAL_BEAT,'#adf8f1'],[REVEAL_BEAT+.26,'#ffdfa9'],[VERDICT_BEAT,'#c5fff4']]){
+ for(const [beat,c] of [[REVEAL_BEAT,'#adf8f1'],[REVEAL_BEAT+.26,'#ffdfa9'],[VERDICT_BEAT,'#c5fff4'],[VERDICT_BEAT+.18,'#f9dfa7']]){
   const g=new T.Group();g.position.y=-.13;g.rotation.x=-Math.PI/2;root.add(g);
   const core=basic(c),soft=basic(c,true);
   ring(g,1,.013,core);ring(g,1,.065,soft);
@@ -148,7 +170,7 @@ export function createRevealAura(world){
   outer.rotation.z=.09*age;inner.rotation.z=-.05*age;
   ice.opacity=.82*power*haloLevel;gold.opacity=.75*power*haloLevel;glow.opacity=.19*power*haloLevel;detail.material.opacity=.76*power*haloLevel;
   haze.material.uniforms.alpha.value=.27*power*haloLevel;footRing.opacity=.75*power;footGlow.opacity=.26*power;footGold.opacity=.55*power;
-  for(const r of ripples){const u=(t-r.beat)/1.25;r.g.visible=u>=0&&u<1&&root.visible;const q=clamp(u);r.g.scale.setScalar(1.5+4.25*(1-(1-q)**2));const fade=smooth(q/.13)*(1-q)**1.65;r.core.opacity=.75*fade*level;r.soft.opacity=.24*fade*level;}
+  for(const r of ripples){const u=(t-r.beat)/1.25;r.g.visible=u>=0&&u<1&&root.visible;const q=clamp(u);r.g.scale.setScalar(1.5+(r.beat>=VERDICT_BEAT?8.8:4.25)*(1-(1-q)**2));const fade=smooth(q/.13)*(1-q)**1.65;r.core.opacity=.75*fade*level;r.soft.opacity=.24*fade*level;}
   for(const ribbon of ribbons)ribbon.update(t,power);
   petalMat.opacity=.86*level;
   for(const {o,seed,angle} of petals){
