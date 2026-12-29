@@ -34,7 +34,7 @@ function recolor(material,p){
  const n=material.name.toLowerCase(),r=p.robe,a=p.lapel,h=p.hair,t=p.thread;
  if(n.includes('skin'))return hex(p.skin);
  if(n==='hair curved highlights')return mixColor(h,'#dbe3e5',p.elder?.35:.15);
- if(n.includes('black hair'))return hex(h);
+ if(n.includes('black hair')||n==='silver white hair')return hex(h);
  if(n==='robe'||n==='moon-white silk')return hex(r);
  if(n==='lapel'||n==='pale blue silk')return hex(a);
  if(n==='pants'||n==='trousers'||n==='white inner robe')return mixColor(r,p.core?'#f6f2df':'#424449',p.core?.4:.57);

@@ -20,7 +20,7 @@ function facialGeometry(){
  g.computeVertexNormals();return g;
 }
 export function createFace(model,head,rich=false,yun=false,npc=null){
- const role=yun?'yun':rich?'meng':'lu';
+ const role=yun?'yun':rich?'meng':'lu',senior=yun&&!npc;
  const canvas=document.createElement('canvas');canvas.width=npc?.resolution||768;canvas.height=canvas.width;const c=canvas.getContext('2d');c.scale(canvas.width/512,canvas.width/512);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const mat=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
@@ -56,15 +56,15 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
   const blink=npc?b:Math.max(b,blinkAt(t,rich?[15.5,38.6,79.5,95.3,141.4,167.2]:yun?[107.32,116.1,140.0,148.4,182.15]:[4.8,9.35,11.65,30.55,37.1,75.6,119.25,138.25,163.55]));
   const emphasis=speaking?.075*Math.sin(real*5.9):0;
   const saccade=Math.sin(real*1.17+role.length)*1.6;
-  const ink=npc?npcInk:yun?'#2f2541':rich?'#273041':'#252935';
+  const ink=npc?npcInk:yun?'#22283a':rich?'#273041':'#252935';
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
   for(const side of [-1,1]){
    const x=256+side*104,y=191;
-   const w=(yun?64:rich?63:62)*e.width;
+   const w=(senior?68:yun?64:rich?63:62)*e.width;
    const open=Math.max(.08,e.open+emphasis)*(1-Math.min(1,blink));
-   const h=(yun?43:rich?41:44)*open;
+   const h=(senior?39:yun?43:rich?41:44)*open;
    const lift=e.lid*(15+4*Math.max(0,e.smile));
-   const tilt=-e.inner*15+(yun?5:rich?3:5);
+   const tilt=-e.inner*15+(senior?9:yun?5:rich?3:5);
    const leftY=y+side*tilt,rightY=y-side*tilt;
    // Inner and outer brow ends move independently; asymmetric brow lift for
    // skepticism, central brow lift for concern, and downturned brows for anger.
@@ -86,14 +86,14 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
    c.bezierCurveTo(x+w*.55,y+h*.93-lift,x-w*.54,y+h*.92-lift,x-w,leftY+2);c.closePath();
    c.fillStyle='#fffdf7';c.fill();c.clip();
    const iris=c.createLinearGradient(x,y-h,x,y+h);
-   iris.addColorStop(0,npc?irisDark:yun?'#372a51':rich?'#243b57':'#313543');
-   iris.addColorStop(.60,npc?npcIris.getStyle():yun?'#8270a9':rich?'#5684aa':'#656e89');
-   iris.addColorStop(1,npc?irisLight:yun?'#cbb6df':rich?'#abcde1':'#b9c0ce');
-   const eyeRx=(yun?27:25)*e.pupil,eyeRy=36*e.pupil;
+   iris.addColorStop(0,npc?irisDark:yun?'#384967':rich?'#243b57':'#313543');
+   iris.addColorStop(.60,npc?npcIris.getStyle():yun?'#8496bc':rich?'#5684aa':'#656e89');
+   iris.addColorStop(1,npc?irisLight:yun?'#d9e3f7':rich?'#abcde1':'#b9c0ce');
+   const eyeRx=(senior?25:yun?27:25)*e.pupil,eyeRy=(senior?34:36)*e.pupil;
    const ix=x+gx+side*.5,iy=y+3+gy;
    ellipse(ix,iy,eyeRx,eyeRy,ink);
    ellipse(ix,iy+1,eyeRx*.85,eyeRy*.91,iris);
-   ellipse(ix,iy-2,eyeRx*.49,eyeRy*.69,'#1c2028');
+   ellipse(ix,iy-2,eyeRx*(senior?.43:.49),eyeRy*(senior?.63:.69),'#1c2028');
    ellipse(ix-eyeRx*.35,iy-eyeRy*.47,7.5*e.pupil,9.5*e.pupil,'#fff9ef');
    ellipse(ix+eyeRx*.43,iy+eyeRy*.29,3.7*e.pupil,4.5*e.pupil,'#fff3e3');
    c.restore();
@@ -101,7 +101,7 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
    c.bezierCurveTo(x-w*.63,y-h*1.12+side*tilt*.35,x+w*.57,y-h*1.16-side*tilt*.35,x+w,rightY);c.stroke();
    c.strokeStyle='rgba(62,42,38,.70)';c.lineWidth=3.0;c.beginPath();c.moveTo(x-w,leftY+2);
    c.bezierCurveTo(x-w*.54,y+h*.92-lift,x+w*.55,y+h*.93-lift,x+w,rightY);c.stroke();
-   if(yun){const xx=x+side*w;line(ink,6,[xx-side*4,y-3,xx+side*8,y-13,xx+side*13,y-19]);}
+   if(yun){const xx=x+side*w,outerY=side===1?rightY:leftY;line(ink,6,[xx-side*4,outerY,xx+side*8,outerY-7,xx+side*13,outerY-13]);if(senior)line(ink,3.8,[xx-side*12,outerY-5,xx+side*1,outerY-15,xx+side*5,outerY-20]);}
    if(e.smile>.35||e.name==='sheepish'){
     ellipse(x,y+57,27,8,e.name==='sheepish'?'rgba(196,96,86,.21)':'rgba(204,115,105,.11)');
    }
@@ -112,6 +112,8 @@ export function createFace(model,head,rich=false,yun=false,npc=null){
    }
    if(e.tension>.65)line('rgba(91,58,47,.36)',3,[x+side*17,y+49,x+side*22,y+54,x+side*29,y+52]);
   }
+  // Only Yun Zhi has the original vertical forehead seal; NPCs retain their own faces.
+  if(senior){c.beginPath();c.moveTo(256,42);c.quadraticCurveTo(251,59,252,92);c.quadraticCurveTo(252,116,256,128);c.quadraticCurveTo(260,116,260,92);c.quadraticCurveTo(261,59,256,42);c.closePath();c.fillStyle='#405c77';c.fill();line('#91abc7',2,[255,59,254,89,256,116]);}
   line('rgba(96,64,53,.22)',4,[260,246,267,259,262,263,255,264]);ellipse(260,264,3.3,2.3,'rgba(112,66,51,.28)');
   const smile=e.smile,mw=(yun?24:rich?34:29)+Math.max(0,smile)*18,lip=yun?'#85534e':'#49312c';
   const corner=321-13*smile,center=321+15*smile;

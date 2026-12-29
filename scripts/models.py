@@ -387,7 +387,7 @@ def person(n,rich=False,yun=False):
  clear()
  skin=material('warm skin',(.81,.59,.44),.68);hair=material('ink black hair',(.023,.030,.047) if not rich else (.019,.049,.088),.46);eye=material('ink eyes',(.013,.017,.025));white=material('eye whites',(.91,.9,.83));cloth=material('robe',(.025,.17,.40) if rich else (.072,.116,.205));light=material('lapel',(.15,.46,.66) if rich else (.31,.40,.54));edge=material('trim',(.76,.49,.14) if rich else (.58,.43,.20));pants=material('trousers',(.055,.075,.085));boot=material('boots',(.04,.035,.026));mud=material('wet mud',(.12,.083,.046))
  if yun:
-  skin=material('porcelain warm skin',(.92,.74,.57),.67);cloth=material('moon-white silk',(.88,.91,.92),.48);light=material('pale blue silk',(.65,.61,.78),.50);edge=material('antique gold thread',(.74,.57,.23),.38,.25);pants=material('white inner robe',(.73,.83,.86),.60);boot=material('white embroidered shoes',(.90,.91,.86),.52);hair=material('silk black hair',(.029,.037,.090),.47)
+  skin=material('porcelain warm skin',(.92,.74,.57),.67);cloth=material('moon-white silk',(.88,.91,.92),.48);light=material('pale blue silk',(.65,.61,.78),.50);edge=material('antique gold thread',(.74,.57,.23),.38,.25);pants=material('white inner robe',(.73,.83,.86),.60);boot=material('white embroidered shoes',(.90,.91,.86),.52);hair=material('silver white hair',(.69,.77,.88),.43)
  under=material('ivory inner robe',(.86,.88,.90),.61);accent=material('light woven piping',(.30,.66,.76) if rich else (.56,.60,.72) if yun else (.43,.49,.62),.57);gemmat=material('polished gemstone',(.24,.54,.61) if rich else (.46,.37,.68) if yun else (.29,.37,.45),.28,.18);silver=material('silver hair ornaments',(.77,.77,.85),.31,.4)
  a=bpy.data.armatures.new('Rig');r=bpy.data.objects.new('Rig',a);bpy.context.collection.objects.link(r);bpy.context.view_layer.objects.active=r;r.select_set(True);r.show_in_front=True;bpy.ops.object.mode_set(mode='EDIT')
  def b(n,h,t,p=None):
@@ -445,7 +445,7 @@ def person(n,rich=False,yun=False):
 
  cylinder_head(skin,r)
  # Hair cap and individual curved locks. Distinct silhouettes for Lu and Meng.
- shine=material('hair curved highlights',(.050,.061,.111) if yun else (.047,.062,.092) if not rich else (.036,.105,.175),.43)
+ shine=material('hair curved highlights',(.89,.93,.98) if yun else (.047,.062,.092) if not rich else (.036,.105,.175),.43)
  oval('hair cap',(0,.025,2.59),(.91,.755,.39),hair,r,'Head')
  oval('hair volume',(0,.075,2.62),(.89,.72,.35),hair,r,'Head')
  oval('hair back',(0,.19,2.44),(.87,.40,.60),hair,r,'Head')
@@ -511,20 +511,23 @@ def person(n,rich=False,yun=False):
    mesh=bpy.data.meshes.new(name);mesh.from_pydata(vv,[],f);mesh.update()
    o=bpy.data.objects.new('Mesh_FacePreview_'+name,mesh);bpy.context.collection.objects.link(o);o.data.materials.append(ma);bind(o,r,'Head')
   xx=.150*x;zz=2.318+(0.005 if rich else 0)
-  iris=material('neutral iris '+side,(.22,.17,.34) if yun else (.13,.27,.36) if rich else (.12,.15,.21),.45)
+  iris=material('neutral iris '+side,(.36,.47,.68) if yun else (.13,.27,.36) if rich else (.12,.15,.21),.45)
   def almond(rx,ry):
    pts=[]
    for k in range(48):
     a=k*math.tau/48;co=math.cos(a);sn=math.sin(a)
-    pts.append((xx+co*rx,zz+math.copysign(abs(sn)**1.43,sn)*ry+co*x*.009))
+    pts.append((xx+co*rx,zz+math.copysign(abs(sn)**1.43,sn)*ry+co*x*(.014 if yun else .009)))
    return pts
-  patch('eyeLiner_'+side,almond(.097,.047 if yun else .052 if rich else .056),eye,.010)
-  patch('white_'+side,almond(.088,.038 if yun else .041 if rich else .043),white,.014)
+  patch('eyeLiner_'+side,almond(.100,.042 if yun else .052 if rich else .056),eye,.010)
+  patch('white_'+side,almond(.091,.033 if yun else .041 if rich else .043),white,.014)
   def circle(cx,cz,rx,ry):return [(cx+rx*math.cos(k*math.tau/40),cz+ry*math.sin(k*math.tau/40)) for k in range(40)]
-  patch('iris_'+side,circle(xx,zz+.001,.036,.035 if yun else .038 if rich else .041),iris,.017)
-  patch('pupil_'+side,circle(xx,zz+.003,.018,.024 if yun else .027),eye,.020)
+  patch('iris_'+side,circle(xx,zz+.001,.032 if yun else .036,.034 if yun else .038 if rich else .041),iris,.017)
+  patch('pupil_'+side,circle(xx,zz+.003,.013 if yun else .018,.021 if yun else .027),eye,.020)
   patch('glint_'+side,circle(xx-.013,zz+.020,.010,.013),white,.023)
-  patch('brow_'+side,[(xx-.088,2.417-x*.015),(xx-.027,2.435),(xx+.034,2.432),(xx+.087,2.418+x*.014),(xx+.031,2.418),(xx-.024,2.420)],hair,.013)
+  patch('brow_'+side,[(xx-.088,2.417-x*.015),(xx-.027,2.435),(xx+.034,2.432),(xx+.087,2.418+x*.014),(xx+.031,2.418),(xx-.024,2.420)],eye if yun else hair,.013)
+ if yun:
+  mark=material('forehead seal steel blue',(.12,.22,.34),.63)
+  patch('forehead_seal',[(0,2.503),(.0045,2.489),(.006,2.440),(.004,2.413),(0,2.408),(-.004,2.413),(-.006,2.440),(-.0045,2.489)],mark,.014)
  # The neutral mouth is a small composed smile rather than a rigid dash.
  thread('FacePreview_mouth',[(-.052,face_front(-.052,2.127)-.012,2.127),(0,face_front(0,2.113 if rich else 2.122 if yun else 2.119)-.012,2.113 if rich else 2.122 if yun else 2.119),(.052,face_front(.052,2.129)-.012,2.129)],.006,eye,r,'Head')
  for side,x in [('L',1),('R',-1)]:

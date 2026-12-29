@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V19
+# Dao-Seeking — Chapter One, Complete Chapter V20
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -96,3 +96,8 @@ Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinki
 - Dedicated gliding choreography: alternating ankle targets meet the nine sculpted three-layer lotus platforms; hair trails behind, sleeves remain relaxed, and the final turn and announcement are deliberately restrained. Petals unfold before the foot approaches, then earlier flowers dissolve.
 - Two new tracking camera compositions preserve the full-body silhouette and reveal the disciples. All 64 bilingual cues and story timing, other models, NPC template and white horse animation are preserved.
 - `node scripts/check-lotus.mjs` validates four skirt surfaces, seven internal contact targets, 178 animation samples and deterministic seeks. Run `node scripts/check-npcs.mjs`, `node scripts/check-v16-models.mjs`, and `npm run standalone`. Live WebGL 2 visual playback is not verified in the cloud environment.
+
+
+## V20 — Yun Zhi's silver-haired identity pass
+- Moonlit silver-white hair with cool blue shadows, blue-violet iris gradient, more elongated almond eye contours and subtly swept upper lashes. A narrow steel-blue vertical forehead seal is present both in the editable Blender face and animated web face. All NPC palettes and independent expressions are retained; the mark is exclusive to Yun Zhi.
+- Previous costume, skirt deformation, lotus choreography, 64 bilingual cues and other characters are unchanged. `node scripts/check-yun-identity.mjs` verifies the exported GLB's hair material and the forehead seal across multiple expression frames; `node scripts/check-lotus.mjs` and `node scripts/check-npcs.mjs` check preserved scene motion. The Blender model's close-up was inspected; live browser rendering has not been verified.
