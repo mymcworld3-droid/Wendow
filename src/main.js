@@ -1,6 +1,6 @@
 import './style.css';
 import {createFace} from './faces.js';
-import {setupRig,animateLu,animateMeng,animateYun} from './motion.js';
+import {setupRig,animateLu,animateMeng,animateYun,animateAccessories} from './motion.js';
 import {dialogue,cue,names,namesZh,formatTime,wagonZ} from './story.js';
 import {duration,toStory,fromStory,toLegacy,fadeAt} from './timing.js';
 import {createLore} from './lore.js';
@@ -15,14 +15,20 @@ import yunUrl from '../assets/yun_zhi.glb?url';
 import wagonUrl from '../assets/carriage_horse.glb?url';
 import rainAudioUrl from '../assets/rain_ambience.mp3?url';
 const $=id=>document.getElementById(id),holder=$('scene'),scene=new T.Scene();
-scene.background=new T.Color('#344f55');scene.fog=new T.FogExp2('#344f55',.043);
+scene.background=new T.Color('#627d87');scene.fog=new T.FogExp2('#627d87',.032);
 const camera=new T.PerspectiveCamera(41,1,.1,160);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;holder.appendChild(renderer.domElement);
-scene.add(new T.HemisphereLight(0xc0e1e5,0x263e30,2.45));
-const key=new T.DirectionalLight(0xe0e9e5,2.4);key.position.set(-3,8,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-10,right:10,top:12,bottom:-12,near:.5,far:28});key.shadow.normalBias=.018;key.shadow.bias=-.00025;scene.add(key);
-const edge=new T.DirectionalLight(0xb1d9d3,1.3);edge.position.set(4,3,-8);scene.add(edge);
+let renderer;
+try {renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+catch(error){
+ const panel=document.createElement('div');panel.id='webgl-warning';
+ panel.innerHTML='<strong>此瀏覽器未啟用 WebGL 2</strong><p>這是即時 3D 動畫，需要支援 WebGL 2 的瀏覽器。請在裝置本機的 Chrome、Safari 或 Edge 開啟，並確認硬體加速已啟用。</p><p lang="en">Live 3D rendering requires WebGL 2.</p>';
+ holder.appendChild(panel);document.getElementById('title').style.display='none';document.querySelector('footer').querySelectorAll('button,select,input').forEach(x=>x.disabled=true);throw error;
+}renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;holder.appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0xd9e8f4,0x716750,2.3));
+const key=new T.DirectionalLight(0xffe9d2,2.65);key.position.set(-3,8,4);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.radius=3;Object.assign(key.shadow.camera,{left:-10,right:10,top:12,bottom:-12,near:.5,far:28});key.shadow.normalBias=.018;key.shadow.bias=-.00025;scene.add(key);
+const edge=new T.DirectionalLight(0xc9e5f9,1.5);edge.position.set(4,3,-8);scene.add(edge);
 const mat=(c,r=.85,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const groundMat=mat('#3e4b35'), mudMat=mat('#342b24',.35,.15), rockMat=mat('#4a5553'), grassMat=mat('#3c5d3e'), leafMat=mat('#254c3b'), leafMat2=mat('#396453'), barkMat=mat('#38412d');
+const groundMat=mat('#587047'), mudMat=mat('#635242',.48,.035), rockMat=mat('#6c7974'), grassMat=mat('#4a7650'), leafMat=mat('#41634c'), leafMat2=mat('#578669'), barkMat=mat('#514d39');
 function mesh(g,m,x,y,z,rx=0,ry=0,rz=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);scene.add(o);return o}
 // Deterministic mottled wet-earth colour, not a uniform flat grey road.
 const earth=document.createElement('canvas');earth.width=earth.height=256;const ec=earth.getContext('2d');ec.fillStyle='#b4b09d';ec.fillRect(0,0,256,256);
@@ -48,14 +54,30 @@ const trunks=[],canopies=[],leaves=[],rocks=[],grasses=[],mudpatch=[],bamboo=[];
 for(let i=0;i<150;i++){
  let side=rand()<.5?-1:1,x=side*range(7,27),z=range(-40,40),h=range(4,10);
  trunks.push({p:[x,h*.42,z],s:[range(.18,.44),h,.24],r:[0,0,range(-.10,.10)]});
- for(let j=0;j<3;j++)canopies.push({p:[x+range(-1,1),h+range(-.8,.8),z+range(-1,1)],s:[range(1.5,3.6),range(1,2.2),range(1.2,3.1)],r:[0,rand()*6.28,0],c:rand()<.5?'#87aa91':'#607a75'});
+ for(let j=0;j<3;j++)canopies.push({p:[x+range(-1,1),h+range(-.8,.8),z+range(-1,1)],s:[range(1.5,3.6),range(1,2.2),range(1.2,3.1)],r:[0,rand()*6.28,0],c:rand()<.5?'#a2bc8f':'#83ad8c'});
 }
 for(let i=0;i<110;i++){let x=(rand()<.5?-1:1)*range(6.5,12),z=range(-30,32),h=range(3,7);bamboo.push({p:[x,h/2,z],s:[.068,h,.068],r:[range(-.05,.05),0,range(-.1,.1)]});for(let j=0;j<3;j++)leaves.push({p:[x+range(-.5,.5),h*(.6+j*.15),z+range(-.4,.4)],s:[range(.4,.9),.09,.16],r:[0,rand()*6.28,range(-.5,.5)]})}
 for(let i=0;i<55;i++){let x=(rand()<.5?-1:1)*range(4.65,6.45),z=range(-32,32),h=range(2.1,5.5);bamboo.push({p:[x,h/2,z],s:[.075,h,.075],r:[range(-.025,.025),0,range(-.07,.07)]});for(let j=0;j<2;j++)leaves.push({p:[x+range(-.25,.25),h*(.69+j*.2),z+range(-.2,.2)],s:[range(.3,.75),.075,.13],r:[0,rand()*6.28,range(-.4,.4)]})}
 for(let i=0;i<300;i++){const x=(rand()<.5?-1:1)*range(3.45,12),z=range(-34,34);grasses.push({p:[x,.14,z],s:[.15,range(.12,.55),.15],r:[0,rand()*6.28,range(-.35,.35)]});}
 for(let i=0;i<80;i++){rocks.push({p:[(rand()<.5?-1:1)*range(3.25,9),.02,range(-32,32)],s:[range(.2,.82),range(.12,.52),range(.3,1.1)],r:[0,rand()*6.28,0]})}
 for(let i=0;i<140;i++){mudpatch.push({p:[range(-3.1,3.1),-.068,range(-30,30)],s:[range(.12,.7),range(.1,.65),1],r:[-Math.PI/2,0,rand()*6.28],c:rand()<.6?'#a89a83':'#625748'})}
-batch(new T.CylinderGeometry(1,1,1,7),barkMat,trunks);batch(new T.IcosahedronGeometry(1,0),leafMat,canopies);batch(new T.CylinderGeometry(1,1,1,6),grassMat,bamboo);batch(new T.IcosahedronGeometry(1,0),leafMat2,leaves);batch(new T.ConeGeometry(1,1,3),grassMat,grasses);batch(new T.DodecahedronGeometry(1,0),rockMat,rocks);batch(new T.CircleGeometry(1,12),mat('#4b4b41',.25,.18),mudpatch);
+batch(new T.CylinderGeometry(1,1,1,7),barkMat,trunks);batch(new T.IcosahedronGeometry(1,1),leafMat,canopies);batch(new T.CylinderGeometry(1,1,1,6),grassMat,bamboo);batch(new T.IcosahedronGeometry(1,1),leafMat2,leaves);batch(new T.ConeGeometry(1,1,3),grassMat,grasses);batch(new T.DodecahedronGeometry(1,0),rockMat,rocks);batch(new T.CircleGeometry(1,12),mat('#4b4b41',.25,.18),mudpatch);
+// Fine stylized grass clusters, individually shaped blades rather than solid cones.
+function tuftGeometry(){
+ const v=[],ix=[];
+ for(let i=0;i<7;i++){
+  const a=i*2.399,rx=Math.cos(a),rz=Math.sin(a),bx=rx*(i%3)*.07,bz=rz*(i%3)*.07,h=.32+(i%4)*.08,w=.032+(i%2)*.013,k=v.length/3;
+  v.push(bx-rz*w,0,bz+rx*w,bx+rz*w,0,bz-rx*w,bx+rx*.075+rz*w*.6,h*.55,bz+rz*.075-rx*w*.6,bx+rx*.075-rz*w*.6,h*.55,bz+rz*.075+rx*w*.6,bx+rx*.19,h,bz+rz*.19);
+  ix.push(k,k+1,k+2,k,k+2,k+3,k+3,k+2,k+4);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();return g;
+}
+const tufts=[],tuftMat=mat('#e0e7ba',.93);tuftMat.side=T.DoubleSide;
+for(let i=0;i<1200;i++){
+ const sign=rand()<.5?-1:1,x=sign*range(3.45,8.5),z=range(-32,32),q=range(.60,1.3);
+ tufts.push({p:[x,-.08,z],s:[q,q*range(.64,1.12),q],r:[0,rand()*6.28,0],c:['#769d50','#4d743d','#a7ba6a','#658d46'][i%4]});
+}
+batch(tuftGeometry(),tuftMat,tufts).receiveShadow=true;
 const puddleMat=mat('#587078',.13,.42);puddleMat.transparent=true;puddleMat.opacity=.72;
 const puddles=[];for(let i=0;i<15;i++){const x=range(-2.85,2.85),z=range(-20,20),sx=range(.33,1),sy=range(.3,1.2);const p=mesh(new T.CircleGeometry(1,32),puddleMat,x,-.064,z,-Math.PI/2);p.scale.set(sx,sy,1);puddles.push({x,z,sx,sy});}
 // Additional fixed-world rain puddles, along the entire route.
@@ -76,7 +98,7 @@ const luFace=createFace(lu,lb.Head.o),mengFace=createFace(meng,mb.Head.o,true),y
 const W= wagon.getObjectByName('Carriage'), H=wagon.getObjectByName('Horse');W.scale.x=1.45;const carRestPos=W.position.clone(),carRestQ=W.quaternion.clone(),rollAxis=new T.Vector3(0,0,1);
 const luRig=setupRig(lu),mengRig=setupRig(meng),yunRig=setupRig(yun);[lu,meng,yun,wagon].forEach(o=>o.traverse(m=>{if(m.isMesh&&m.name!=='AnimatedFace'){m.castShadow=true;m.receiveShadow=true;}}));
 for(const z of [-2.60,1.43]){const lamp=new T.PointLight(0xffc36c,9,5.5,2);lamp.position.set(1.83,3.62,z);wagon.add(lamp);}
-const cabinFill=new T.PointLight(0xffe4ba,4,4.7,2);cabinFill.position.set(0,3.91,-.7);wagon.add(cabinFill);
+const cabinFill=new T.PointLight(0xffedda,5.2,5.2,2);cabinFill.position.set(0,3.91,-.7);wagon.add(cabinFill);
 const sc=document.createElement('canvas');sc.width=sc.height=128;const ctx=sc.getContext('2d');let gr=ctx.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.66)');gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,128,128);const shmat=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false});const shadow=(x,z,sx,sz)=>{let o=mesh(new T.PlaneGeometry(sx,sz),shmat,x,-.043,z,-Math.PI/2);return o};const luShadow=shadow(0,0,1.9,1.65),carShadow=shadow(0,0,3.8,5.2),horseShadow=shadow(0,0,1.9,3.1);const yunShadow=shadow(0,0,1.8,1.55);const animateHorse=createHorseMotion(wagon);
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const cam=(p,target,fov=40)=>{camera.position.set(...p);camera.lookAt(...target);camera.fov=fov;camera.updateProjectionMatrix()};
@@ -116,13 +138,13 @@ function render(real){
  seatedSway(meng);if(t>=30.1)seatedSway(lu);if(t>=115.25)seatedSway(yun);
  luShadow.position.set(lux,-.043,luz);luShadow.visible=t<27;carShadow.position.set(-.72,-.043,wagz-.6);horseShadow.position.set(-.72,-.043,wagz+4.2);wagon.position.set(-.72,0,wagz);animateHorse(t,wagz,speed);
  yunShadow.visible=t>=98&&t<109.66;yunShadow.position.set(yun.position.x,-.043,yun.position.z);
- const gaze=attention.apply(t,real);luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);if(yun.visible)yunFace.draw(t,real,gaze.yun);
+ const gaze=attention.apply(t,real);animateAccessories(luRig,'lu',t,real);animateAccessories(mengRig,'meng',t,real);animateAccessories(yunRig,'yun',t,real);luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);if(yun.visible)yunFace.draw(t,real,gaze.yun);
  // Camera key/fill lights follow the moving carriage; the forest remains a real scene.
  key.position.set(-3,8,wagz+4);key.target.position.set(0,0,wagz);key.target.updateMatrixWorld();edge.position.set(4,3,wagz-8);
  if(vision){camera.filmOffset=-12.7;cam([2.10,3.30,wagz+.38],[-.63,3.10,wagz-2.12],40);}
  else if(t<3.7)cam([6.2-t*.47,3.15-t*.20,luz+6.1-t*.43],[lux,1.35,luz+.2],42);
  else if(t<5.6)cam([lux+3.4,1.90,luz+3.8],[lux,1.35,luz],39);
- else if(t<7.7)cam([lux+1.05,2.30,luz+2.95],[lux,2.07,luz],40);
+ else if(t<7.7)cam([lux+1.12,2.12,luz+2.85],[lux,2.08,luz],38);
  else if(t<11)cam([lux+2.2,1.33,luz+2.2],[lux,.87,luz],42);
  else if(t<12.8)cam([lux-1.4,2.35,luz+2],[lux,2.15,luz],40);
  else if(t<15)cam([4.3,2.50,wagz+8.90],[-.65,2.12,wagz+4.3],46);
@@ -140,7 +162,7 @@ function render(real){
   else cam([4.8,3.08,wagz-.25],[-.52,2.65,wagz-.40],48);
  }else if(t<100.2)cam([4.6,2.35,wagz+7.7],[-.72,2.25,wagz+4.55],46);
  else if(t<106.8)cam([4.1,2.70,yun.position.z+3.5],[yun.position.x-.6,1.95,yun.position.z],43);
- else if(t<109.66)cam([yun.position.x-2.35,2.77,yun.position.z+2.45],[yun.position.x,2.20,yun.position.z],39);
+ else if(t<109.66)cam([yun.position.x-1.55,2.36,yun.position.z+2.65],[yun.position.x,2.19,yun.position.z],38);
  else if(t<111.55)cam([5.2,3.27,wagz+4.25],[1.13,2.02,wagz+.66],46);
  else if(t<115.75)cam([3.7,3.18,wagz+.20],[-1.25,2.67,wagz-.45],43);
  else if(t<116.4)cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],39);
@@ -155,7 +177,7 @@ function render(real){
   else if(a?.[2]==='meng')cam([2.05,3.30,wagz+.03],[-.63,3.10,wagz-2.12],41);
   else cam([4.75,3.20,wagz-.10],[-.70,2.75,wagz-.35],50);
  }else if(t<184)cam([.84,3.23,wagz-.35],[-1.79,3.13,wagz-.58],40);else cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],37);
- camera.position.y+=bob*.27;
+ camera.position.y+=bob*.27 + .021*Math.sin(real*.67);camera.translateX(.018*Math.sin(real*.53));if(!vision&&t>30.2&&t<183.4){camera.fov-=.35+.4*Math.sin(real*.39);camera.updateProjectionMatrix();}
  const rainCenter=t>=30.1?wagz+2.2:0;
  for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=98&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
  rainGeo.attributes.position.needsUpdate=true;

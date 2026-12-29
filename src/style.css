@@ -27,3 +27,10 @@ body[data-subtitle="en"] .title-zh,body[data-subtitle="off"] .title-zh{display:n
 #sub-en,#sub-zh{text-wrap:balance}
 #sub.narration #sub-en{font-style:italic;color:#e9e6dd}
 @media(max-width:620px){#screen:has(#sub[data-mode="both"]:not([hidden])) #lore.pyramid{left:1%;width:65%;top:7%;height:61%;}}
+
+/* V14: a clean readable cinema treatment, not a social-media interface. */
+.vignette{box-shadow:inset 0 0 75px 12px #10293336;background:linear-gradient(0deg,#0013166a,transparent 27%,transparent 84%,#0002)}
+#sub-en{font-weight:700;text-shadow:0 2px 2px #000,0 0 4px #000,0 0 9px #000}
+#sub-zh{text-shadow:0 1px 2px #000,0 0 5px #000}
+
+#webgl-warning{position:absolute;inset:0;display:grid;place-content:center;gap:.7rem;text-align:center;padding:8%;background:#152c2f;color:#e9f2ed;font:1rem/1.6 Arial,sans-serif}#webgl-warning strong{font-size:clamp(18px,3cqw,32px)}#webgl-warning p{margin:0;max-width:48rem}footer :disabled{opacity:.45;cursor:not-allowed}

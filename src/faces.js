@@ -6,16 +6,29 @@ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const env=(t,a,b,c,d)=>ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)));
 const blinkAt=(t,list)=>Math.max(0,...list.map(at=>Math.max(0,1-Math.abs(t-at)/.105)));
 const talk=(t,a,b,seed)=>t<a||t>b?0:(.17+.83*Math.pow(Math.abs(Math.sin((t-a)*12.8+seed+Math.sin(t*6)*.57)),1.7))*ease((t-a)/.1)*ease((b-t)/.13);
+// Same rounded-cylinder surface as scripts/models.py. Each UV follows the real
+// face curvature so eyes and mouth stay attached when viewed from the side.
+export const HEAD_RINGS=[[1.910,.18],[1.935,.70],[1.960,.86],[1.990,.94],[2.035,.985],[2.090,1],[2.22,1],[2.42,1],[2.50,.99],[2.56,.945],[2.605,.84],[2.635,.62],[2.650,.18]];
+export function facialDepth(x,y){
+ let scale=1;
+ for(let i=1;i<HEAD_RINGS.length;i++){const [a,r]=HEAD_RINGS[i-1],[b,q]=HEAD_RINGS[i];if(y>=a&&y<=b){scale=r+(q-r)*(y-a)/(b-a);break;}}
+ return .355*scale*Math.pow(Math.max(.002,1-Math.pow(Math.abs(x)/(.425*scale),2.45)),1/2.45)+.006;
+}
+function facialGeometry(){
+ const g=new T.PlaneGeometry(.72,.57,48,32),p=g.attributes.position;
+ for(let i=0;i<p.count;i++)p.setZ(i,facialDepth(p.getX(i),2.265+p.getY(i)));
+ g.computeVertexNormals();return g;
+}
 export function createFace(model,head,rich=false,yun=false){
  const role=yun?'yun':rich?'meng':'lu';
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const c=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=768;const c=canvas.getContext('2d');c.scale(1.5,1.5);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- const mat=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2});
+ const mat=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
  // A transparent decal plane fixed to the Head bone; it follows all head motion.
- const face=new T.Mesh(new T.PlaneGeometry(.65,.57),mat);face.name='AnimatedFace';face.renderOrder=3;
+ const face=new T.Mesh(facialGeometry(),mat);face.name='AnimatedFace';face.renderOrder=3;
  model.traverse(o=>{if(o.name.includes('FacePreview'))o.visible=false;});
  model.updateMatrixWorld(true);head.updateMatrixWorld(true);
- face.position.set(0,2.265,.357);model.add(face);head.attach(face);head.scale.multiplyScalar(.95);
+ face.position.set(0,2.265,0);model.add(face);head.attach(face);head.scale.multiplyScalar(.99);
  const ellipse=(x,y,rx,ry,fill)=>{c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
  const line=(color,width,points)=>{c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.moveTo(points[0],points[1]);for(let j=2;j<points.length;j+=4)c.quadraticCurveTo(points[j],points[j+1],points[j+2],points[j+3]);c.stroke()};
  let lastExpression=null;
@@ -31,24 +44,24 @@ export function createFace(model,head,rich=false,yun=false){
   const blink=Math.max(b,blinkAt(t,rich?[15.5,38.6,79.5,95.3,141.4,167.2]:yun?[107.32,116.1,140.0,148.4,182.15]:[4.8,9.35,11.65,30.55,37.1,75.6,119.25,138.25,163.55]));
   const emphasis=speaking?.075*Math.sin(real*5.9):0;
   const saccade=Math.sin(real*1.17+role.length)*1.6;
-  const ink=yun?'#39282f':'#382a27';
+  const ink=yun?'#2f2541':rich?'#273041':'#252935';
   const gx=e.gx*36*(gaze?.weight ? .26 : 1)+saccade+(gaze?.x??0),gy=e.gy*25*(gaze?.weight ? .28 : 1)+(gaze?.y??0);
   for(const side of [-1,1]){
-   const x=256+side*111,y=192;
-   const w=(yun?57:rich?58:57)*e.width;
+   const x=256+side*104,y=191;
+   const w=(yun?64:rich?63:62)*e.width;
    const open=Math.max(.08,e.open+emphasis)*(1-Math.min(1,blink));
-   const h=50*open;
+   const h=(yun?43:rich?41:44)*open;
    const lift=e.lid*(15+4*Math.max(0,e.smile));
-   const tilt=-e.inner*17+(yun?3:0);
+   const tilt=-e.inner*15+(yun?5:rich?3:5);
    const leftY=y+side*tilt,rightY=y-side*tilt;
    // Inner and outer brow ends move independently; asymmetric brow lift for
    // skepticism, central brow lift for concern, and downturned brows for anger.
-   const by=110-e.brow*48-side*e.asym*44-emphasis*22;
+   const by=111-e.brow*40-side*e.asym*36-emphasis*18;
    const bl=by-side*e.inner*30,br=by+side*e.inner*30;
-   const arch=14+Math.max(0,e.brow)*14-Math.max(0,-e.inner)*10;
+   const arch=11+Math.max(0,e.brow)*10-Math.max(0,-e.inner)*7;
    c.fillStyle=ink;c.beginPath();c.moveTo(x-w-3,bl);
-   c.quadraticCurveTo(x,by-arch,x+w+3,br);
-   c.lineTo(x+w,br+9);c.quadraticCurveTo(x,by-arch+10,x-w,bl+10);c.closePath();c.fill();
+   c.quadraticCurveTo(x,by-arch,x+w+3,br+1);
+   c.lineTo(x+w,br+3);c.quadraticCurveTo(x,by-arch+8,x-w,bl+7);c.closePath();c.fill();
    // Closed happy eyes have an upward crescent; neutral blinks close more flatly.
    const delighted=e.smile>.76&&e.lid>.55;
    if(blink>.91||delighted){
@@ -57,33 +70,33 @@ export function createFace(model,head,rich=false,yun=false){
     continue;
    }
    c.save();c.beginPath();c.moveTo(x-w,leftY+2);
-   c.bezierCurveTo(x-w*.63,y-h*1.15+side*tilt*.35,x+w*.57,y-h*1.13-side*tilt*.35,x+w,rightY);
-   c.bezierCurveTo(x+w*.55,y+h*.87-lift,x-w*.54,y+h*.86-lift,x-w,leftY+2);c.closePath();
-   c.fillStyle='#fff6e8';c.fill();c.clip();
+   c.bezierCurveTo(x-w*.63,y-h*1.12+side*tilt*.35,x+w*.57,y-h*1.16-side*tilt*.35,x+w,rightY);
+   c.bezierCurveTo(x+w*.55,y+h*.93-lift,x-w*.54,y+h*.92-lift,x-w,leftY+2);c.closePath();
+   c.fillStyle='#fffdf7';c.fill();c.clip();
    const iris=c.createLinearGradient(x,y-h,x,y+h);
-   iris.addColorStop(0,yun?'#383047':rich?'#3b2119':'#302b28');
-   iris.addColorStop(.60,yun?'#77708c':rich?'#906344':'#5e5144');
-   iris.addColorStop(1,yun?'#c1aac7':rich?'#c79a5e':'#a88e6c');
-   const eyeRx=28*e.pupil,eyeRy=36*e.pupil;
+   iris.addColorStop(0,yun?'#372a51':rich?'#243b57':'#313543');
+   iris.addColorStop(.60,yun?'#8270a9':rich?'#5684aa':'#656e89');
+   iris.addColorStop(1,yun?'#cbb6df':rich?'#abcde1':'#b9c0ce');
+   const eyeRx=(yun?27:25)*e.pupil,eyeRy=36*e.pupil;
    const ix=x+gx+side*.5,iy=y+3+gy;
    ellipse(ix,iy,eyeRx,eyeRy,ink);
    ellipse(ix,iy+1,eyeRx*.85,eyeRy*.91,iris);
-   ellipse(ix,iy-2,eyeRx*.52,eyeRy*.71,'#201a22');
+   ellipse(ix,iy-2,eyeRx*.49,eyeRy*.69,'#1c2028');
    ellipse(ix-eyeRx*.35,iy-eyeRy*.47,7.5*e.pupil,9.5*e.pupil,'#fff9ef');
    ellipse(ix+eyeRx*.43,iy+eyeRy*.29,3.7*e.pupil,4.5*e.pupil,'#fff3e3');
    c.restore();
-   c.strokeStyle=ink;c.lineWidth=yun?10:9;c.lineCap='round';c.beginPath();c.moveTo(x-w,leftY+2);
-   c.bezierCurveTo(x-w*.63,y-h*1.15+side*tilt*.35,x+w*.57,y-h*1.13-side*tilt*.35,x+w,rightY);c.stroke();
-   c.strokeStyle='rgba(62,42,38,.70)';c.lineWidth=4;c.beginPath();c.moveTo(x-w,leftY+2);
-   c.bezierCurveTo(x-w*.54,y+h*.86-lift,x+w*.55,y+h*.87-lift,x+w,rightY);c.stroke();
+   c.strokeStyle=ink;c.lineWidth=yun?12:10;c.lineCap='round';c.beginPath();c.moveTo(x-w,leftY+2);
+   c.bezierCurveTo(x-w*.63,y-h*1.12+side*tilt*.35,x+w*.57,y-h*1.16-side*tilt*.35,x+w,rightY);c.stroke();
+   c.strokeStyle='rgba(62,42,38,.70)';c.lineWidth=3.0;c.beginPath();c.moveTo(x-w,leftY+2);
+   c.bezierCurveTo(x-w*.54,y+h*.92-lift,x+w*.55,y+h*.93-lift,x+w,rightY);c.stroke();
    if(yun){const xx=x+side*w;line(ink,6,[xx-side*4,y-3,xx+side*8,y-13,xx+side*13,y-19]);}
    if(e.smile>.35||e.name==='sheepish'){
     ellipse(x,y+57,27,8,e.name==='sheepish'?'rgba(196,96,86,.21)':'rgba(204,115,105,.11)');
    }
    if(e.tension>.65)line('rgba(91,58,47,.36)',3,[x+side*17,y+49,x+side*22,y+54,x+side*29,y+52]);
   }
-  line('rgba(96,64,53,.25)',5,[260,237,269,254,270,260,262,265,249,263]);
-  const smile=e.smile,mw=(yun?29:rich?39:34)+Math.max(0,smile)*18,lip=yun?'#85534e':'#49312c';
+  line('rgba(96,64,53,.22)',4,[260,246,267,259,262,263,255,264]);ellipse(260,264,3.3,2.3,'rgba(112,66,51,.28)');
+  const smile=e.smile,mw=(yun?24:rich?34:29)+Math.max(0,smile)*18,lip=yun?'#85534e':'#49312c';
   const corner=321-13*smile,center=321+15*smile;
   if(e.shock>.67&&say<.15){
    ellipse(256,324,16+e.shock*10,18+e.shock*15,'#3d2627');
@@ -102,7 +115,7 @@ export function createFace(model,head,rich=false,yun=false){
   }else if(smile<-.18){
    line(lip,7,[256-mw,corner,256,center-6,256+mw,corner]);
   }else{
-   line(lip,6,[226,320,256,323+e.tension*6,286,320]);
+   line(lip,5,[231,320,256,323+e.tension*5,281,320]);
   }
   lastExpression={...e,blink,voice:say,gazeX:gx,gazeY:gy};
   map.needsUpdate=true;

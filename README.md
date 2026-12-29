@@ -1,4 +1,11 @@
-# Dao-Seeking — Chapter One, Complete Chapter V12
+# Wendow · EP01 · Preview
+GitHub source branch for the private preview. This branch contains Blender generation scripts and Three.js sources. The release ZIP also includes the generated editable models and portable HTML. Changes here do not automatically deploy to the private site.
+
+With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run standalone`. Open Block_Animation_Preview.html with WebGL 2. Run `node scripts/check-gate.mjs` for the gate scene and `node scripts/check-v16-models.mjs` for the costumes.
+
+V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
+
+# Dao-Seeking — Chapter One, Complete Chapter V17
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -51,3 +58,26 @@ Run npm run model to regenerate assets. Run npm run check with CHROMIUM_PATH poi
 
 ## V13
 Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinking and ear flicks. Original Blender assets retained; runtime facial layers are generated from existing meshes. Standalone HTML rebuilt from source. GLTFLoader-compatible node lookup ensures both eyes and ear meshes are animated. Run `node scripts/check-horse-model.mjs` to validate the actual GLB animation, blinking, eye roll and deterministic seek.
+
+## V14 — rounded-cylinder head / cinematic visual pass
+- New sculpted rounded-cylinder heads on all three heroes: 64 samples around each of 13 rings, smooth normals, character-specific layered original hairstyles.
+- Dynamic face decals conform to the actual head surface. Revised anime eyes, brows, eyelids, iris highlights, mouth shapes and retained independent expressions/attention.
+- Slightly squarer sleeves and hands, original bendable armature and costumes. Fixed overlapping Yun Zhi thigh-robes and a missing yaw parameter in her standing gesture.
+- Richer rain-scene light, softer tree canopies, fine instanced grass blades, sunny gate court paving/clouds, and subtle camera motion.
+- All 64 existing Chinese/English dialogue cues, story timing, cut transitions, lore diagram and white horse GLB/expressions are retained.
+- Checks: `node scripts/check-v14-models.mjs` (GLB head geometry, finite rig poses and face curvature); `node scripts/check-horse-model.mjs` (horse motion); `npm run standalone` (production build).
+- WebGL 2 is needed for live playback. The hosted cloud QA browser did not expose WebGL, so final interactive visual playback is unverified in that environment. The actual Yun Zhi Blender model was separately rendered and inspected.
+
+## V15 — original xianxia costume and carriage art direction
+- Reworked three original costume silhouettes: Lu Yang has a restrained slate-indigo travel outfit, dark swept hair and tied tail; Meng Jingzhou wears azure/ivory layers, geometric gold wave stitching and long side/back hair; Yun Zhi wears moon-white silk, lavender trim, silver ornaments and flowing dark-indigo hair.
+- All three retain rounded-cylinder heads, bendable limbs, face and gaze animation. More mature almond-shaped neutral preview eyes and runtime iris colors. New HairTail and Yun Zhi ornament bones move from the story clock, including when seeking.
+- Carriage redesigned with blue-black lacquer frames, ivory panels, a blue glazed roof, brass inlay, lattice windows and silk curtain pleats. Original seat, step, wheel, horse and carriage animation interface retained. The open filming side preserves camera visibility.
+- The visual references inform broad style and color direction; motifs, hair shapes and carriage design are newly authored for this block-character production, rather than copies of the comic panels.
+- All 64 bilingual dialogue cues and the V14 story/timing preserved, including the horse expressions. Run `node scripts/check-v14-models.mjs`, `node scripts/check-v15-models.mjs`, `node scripts/check-horse-model.mjs` and `npm run standalone`.
+- Models separately inspected in Blender. Interactive browser playback still requires a WebGL 2 capable browser; the previous cloud preview lacked WebGL 2.
+
+## V16 — tailored garments and jewellery
+- Added original, character-specific 3D tailoring and small relief embroidery. Meng: blue/ivory brocade, raised gold tide curls, enamel and jade belt buckle, carved jade drop, braided silk tassel, filigree crown pin and cuff motifs. Yun: moon-white/lavender layered silk, silver and lotus embroidery, petal buckle, pearl and amethyst side chains, separate shaped gold bells on her right wrist. Lu: practical slate-indigo robe, hand stitches, modest bronze hardware, cloth pocket and wooden hairpin.
+- Reworked tapered fabric hems and double-piped right-closing collars, stepped sleeve bindings and boot details. Added geometry is separate in Blender and consolidated by bone and material for efficient glTF playback; all pieces follow the existing skeleton and ornament bones.
+- V15 story timing, facial rigs, hair secondary motion, horse, carriage and all 64 bilingual cues are unchanged. No new voiceovers or videos.
+- Run `node scripts/check-v16-models.mjs` for the new detail collections, normalized bone weights and finite skinned positions at 11 story samples, plus V14/V15 and horse checks. The standalone file is regenerated via `npm run standalone`.

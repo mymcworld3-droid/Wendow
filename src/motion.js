@@ -181,7 +181,7 @@ export function animateYun(r,t,wagz,real=fromStory(t)){
   rf=offset(x,0,z,yaw,-.245,0,floor+Math.max(0,-Math.sin(t*6))*f*.18);
   root(r,x,y,z,yaw,.02,0,0,0,-.03);legs(r,lf,rf,yaw);
   let nod=smooth((t-107)/.35);
-  arms(r,offset(x,y,z,yaw,.60,.10,1.13),offset(x,y,z,yaw,-.60,.10,1.13+.04*nod));return;
+  arms(r,offset(x,y,z,yaw,.60,.10,1.13),offset(x,y,z,yaw,-.60,.10,1.13+.04*nod),yaw);return;
  }
  if(t<111.55){
   const mapped=23.5+(t-107.4)*.95;
@@ -220,4 +220,13 @@ export function finalePose(r,{x,y=0,z,yaw=0,time=0,kind='stand',look=0,pitch=0,g
  rr.lerp(offset(x,y,z,yaw,-.44,.43,1.48),gesture);l.lerp(offset(x,y,z,yaw,.42,.30,1.24),gesture*.35);
  l.add(V(.022*b.fingers,.025*b.breath,.024*b.shift).multiplyScalar(still));rr.add(V(.018*b.shift,.023*b.fingers,.027*b.breath).multiplyScalar(still));
  arms(r,l,rr,yaw);
+}
+
+// Secondary motion driven by the same story clock; resetting from rest makes seeking deterministic.
+export function animateAccessories(r,role,t,real=fromStory(t)){
+ if(!r.model.visible)return;
+ const travelling=role==='lu'&&t<20||role==='yun'&&t>=98&&t<115.25||role==='yun'&&t>=220.3&&t<229.1;
+ const a=travelling?.048:.018,phase=role==='yun'?2.3:role==='meng'?1.2:0;
+ fk(r,'HairTail',a*Math.sin(real*2.6+phase),a*.62*Math.cos(real*1.7+phase),a*.85*Math.sin(real*2.1+phase));
+ for(const [side,sign] of [['L',1],['R',-1]])fk(r,'Ornament_'+side,.045*Math.sin(real*2.9+sign*.4),.018*Math.sin(real*1.5+phase),.032*Math.cos(real*3.4+sign*.7));
 }

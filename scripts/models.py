@@ -1,4 +1,4 @@
-import bpy, math
+import bpy, math, os
 from pathlib import Path
 from mathutils import Vector
 D=Path(__file__).resolve().parents[1]/'assets'
@@ -44,7 +44,7 @@ def oval(n,loc,dim,ma,r,bone):
  o.data.materials.append(ma)
  for poly in o.data.polygons:poly.use_smooth=True
  bind(o,r,bone);return o
-def lock(n,points,widths,depths,ma,r):
+def lock(n,points,widths,depths,ma,r,bone='Head'):
  # sculpted tapered hair volume with an elliptical section; overlapping locks make the silhouette layered
  verts=[];faces=[];N=22;K=12
  A,B,C,D=[Vector(v) for v in points]
@@ -61,15 +61,31 @@ def lock(n,points,widths,depths,ma,r):
  faces.extend([tuple(range(K-1,-1,-1)),tuple(N*K+j for j in range(K))])
  mesh=bpy.data.meshes.new(n);mesh.from_pydata(verts,[],faces);mesh.update();o=bpy.data.objects.new('Mesh_'+n,mesh);bpy.context.collection.objects.link(o);o.data.materials.append(ma)
  for poly in mesh.polygons:poly.use_smooth=True
- bind(o,r,'Head');return o
+ bind(o,r,bone);return o
 
+def thread(n,points,radius,ma,parent,bone=None):
+ # Rounded tubes for original decorative stitching and jewellery.
+ cv=bpy.data.curves.new(n,'CURVE');cv.dimensions='3D';cv.resolution_u=8;cv.bevel_depth=radius;cv.bevel_resolution=2
+ sp=cv.splines.new('BEZIER');sp.bezier_points.add(len(points)-1)
+ for p,co in zip(sp.bezier_points,points):
+  p.co=co;p.handle_left_type='AUTO';p.handle_right_type='AUTO'
+ ob=bpy.data.objects.new('Detail_'+n,cv);bpy.context.collection.objects.link(ob);ob.data.materials.append(ma)
+ bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob;bpy.ops.object.convert(target='MESH');ob=bpy.context.object
+ for poly in ob.data.polygons:poly.use_smooth=True
+ if bone:bind(ob,parent,bone)
+ else:
+  bpy.context.view_layer.update();w=ob.matrix_world.copy();ob.parent=parent;ob.matrix_world=w
+ return ob
+def gem(n,loc,dim,ma,rig,bone):
+ ob=box(n,loc,dim,ma,.008,rig,bone,(0,math.pi/4,0))
+ return ob
 def soft_limb(name,x,rings,joint,upper,lower,ma,rig):
  # One rounded-square tube, with continuously blended weights through the elbow/knee.
  K=16;verts=[];faces=[]
  for z,rx,ry in rings:
   for j in range(K):
    a=2*math.pi*j/K;co=math.cos(a);si=math.sin(a)
-   verts.append((x+rx*math.copysign(abs(co)**.58,co),ry*math.copysign(abs(si)**.58,si),z))
+   verts.append((x+rx*math.copysign(abs(co)**.40,co),ry*math.copysign(abs(si)**.40,si),z))
  for i in range(len(rings)-1):
   for j in range(K):faces.append((i*K+j,(i+1)*K+j,(i+1)*K+(j+1)%K,i*K+(j+1)%K))
  faces.append(tuple(range(K)));faces.append(tuple((len(rings)-1)*K+j for j in reversed(range(K))))
@@ -83,16 +99,264 @@ def soft_limb(name,x,rings,joint,upper,lower,ma,rig):
  mod=o.modifiers.new('Weighted articulation','ARMATURE');mod.object=rig;mod.use_deform_preserve_volume=True;o.parent=rig
  return o
 
+# V14: a gently rounded cylindrical head, not a bevelled cube.
+# The same cross-section and ring profile are used by the Three.js face mesh.
+HEAD_RINGS=[(1.910,.18),(1.935,.70),(1.960,.86),(1.990,.94),(2.035,.985),(2.090,1),(2.22,1),(2.42,1),(2.50,.99),(2.56,.945),(2.605,.84),(2.635,.62),(2.650,.18)]
+HEAD_POWER=2.45
+def cylinder_head(ma,rig):
+ N=64;verts=[];faces=[]
+ for z,scale in HEAD_RINGS:
+  for j in range(N):
+   a=j*math.tau/N;co=math.cos(a);si=math.sin(a)
+   verts.append((.425*scale*math.copysign(abs(co)**(2/HEAD_POWER),co),.355*scale*math.copysign(abs(si)**(2/HEAD_POWER),si),z))
+ for i in range(len(HEAD_RINGS)-1):
+  for j in range(N):faces.append((i*N+j,i*N+(j+1)%N,(i+1)*N+(j+1)%N,(i+1)*N+j))
+ faces.extend([tuple(range(N-1,-1,-1)),tuple((len(HEAD_RINGS)-1)*N+j for j in range(N))])
+ mesh=bpy.data.meshes.new('Rounded cylindrical head');mesh.from_pydata(verts,[],faces);mesh.update()
+ o=bpy.data.objects.new('Mesh_head',mesh);bpy.context.collection.objects.link(o);o.data.materials.append(ma)
+ for poly in mesh.polygons:poly.use_smooth=True
+ bind(o,rig,'Head')
+ return o
+def face_front(x,z):
+ for (a,r),(b,q) in zip(HEAD_RINGS,HEAD_RINGS[1:]):
+  if a<=z<=b:
+   v=r+(q-r)*(z-a)/(b-a);break
+ else:v=1
+ return -.355*v*max(.002,1-(abs(x)/(.425*v))**HEAD_POWER)**(1/HEAD_POWER)
+def garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair):
+ # All appliques and jewellery use the same bones as the garment they sit on.
+ # Original designs: tide scrolls (Meng), lotus petals (Yun), utilitarian seam
+ #work (Lu). Unlike painted decals, bevelled edges catch real light.
+ existing=set(bpy.context.scene.objects)
+ brass=material('aged gold relief',(.74,.48,.13),.37,.66) if rich else material('brushed pale metal',(.70,.66,.52) if yun else (.43,.34,.18),.47,.52)
+ dark=material('deep collar binding',(.025,.07,.16) if rich else (.37,.39,.57) if yun else (.045,.065,.105),.61)
+ silk=material('silk facing',(.15,.31,.52) if rich else (.79,.81,.88) if yun else (.12,.18,.28),.48)
+ shade=material('tonal woven embroidery',(.15,.28,.41) if rich else (.54,.60,.73) if yun else (.24,.31,.42),.59)
+ glow=material('raised embroidered thread',(.91,.69,.30) if rich else (.80,.81,.92) if yun else (.49,.44,.31),.46,.2 if rich else 0)
+ cord=material('braided silk cord',(.12,.52,.59) if rich else (.55,.46,.70) if yun else (.28,.24,.18),.67)
+ pearl=material('mother of pearl',(.91,.86,.75),.23,.13)
+ jade=material('carved jade',(.12,.56,.43) if rich else (.51,.36,.71),.24,.15)
+ def p(n,loc,dim,ma,bn,bev=.012,rot=None):return box('V16_'+n,loc,dim,ma,bev,r,bn,rot)
+ def bead(n,loc,dim,ma,bn):return oval('V16_'+n,loc,dim,ma,r,bn)
+ def patch(n,pts,y,ma,bn,thick=.025,bev=.006):
+  # Shaped fabric piece seen front-on: solid edges and tapered hems.
+  k=len(pts);verts=[(x,y,z) for x,z in pts]+[(x,y+thick,z) for x,z in pts]
+  faces=[tuple(range(k)),tuple(range(2*k-1,k-1,-1))]+[(i,(i+1)%k,(i+1)%k+k,i+k) for i in range(k)]
+  m=bpy.data.meshes.new(n);m.from_pydata(verts,[],faces);m.update()
+  o=bpy.data.objects.new('V16_'+n,m);bpy.context.collection.objects.link(o);o.data.materials.append(ma)
+  bpy.context.view_layer.objects.active=o;o.select_set(True)
+  if bev:
+   mod=o.modifiers.new('folded fabric edge','BEVEL');mod.width=bev;mod.segments=2
+   bpy.ops.object.modifier_apply(modifier=mod.name)
+  bind(o,r,bn);return o
+ def paths(n,lines,radius,ma,bn):
+  # Many continuous embroidered threads in a single mesh, no separate draw calls.
+  v=[];f=[];K=7
+  for line in lines:
+   if len(line)<2:continue
+   coords=[Vector(el) for el in line];ix=len(v)
+   for i,c in enumerate(coords):
+    d=coords[min(i+1,len(coords)-1)]-coords[max(0,i-1)]
+    if d.length<1e-8:d=Vector((1,0,0))
+    d.normalize();a=d.cross(Vector((0,1,0)))
+    if a.length<.05:a=d.cross(Vector((1,0,0)))
+    a.normalize();b=d.cross(a).normalized()
+    for j in range(K):
+     t=math.tau*j/K;v.append(c+radius*(a*math.cos(t)+b*math.sin(t)))
+   for i in range(len(coords)-1):
+    for j in range(K):f.append((ix+i*K+j,ix+i*K+(j+1)%K,ix+(i+1)*K+(j+1)%K,ix+(i+1)*K+j))
+   f += [tuple(ix+j for j in reversed(range(K))),tuple(ix+(len(coords)-1)*K+j for j in range(K))]
+  m=bpy.data.meshes.new(n);m.from_pydata(v,[],f);m.update()
+  o=bpy.data.objects.new('V16_'+n,m);bpy.context.collection.objects.link(o);o.data.materials.append(ma)
+  for face in m.polygons:face.use_smooth=True
+  bind(o,r,bn);return o
+ def xz(pts,y):return [(x,y,z) for x,z in pts]
+ def arc(cx,cz,rx,rz,y,start=0,end=math.tau,n=24):return [(cx+rx*math.cos(start+(end-start)*i/n),y,cz+rz*math.sin(start+(end-start)*i/n)) for i in range(n+1)]
+ def petal(cx,cz,w,h,y,ang):
+  rr=[]
+  for k in range(31):
+   t=math.tau*k/30;u=w*math.sin(t)*(.55+.45*math.sin(t*.5));vv=h*(.5-.5*math.cos(t))
+   rr.append((cx+u*math.cos(ang)+vv*math.sin(ang),y,cz-u*math.sin(ang)+vv*math.cos(ang)))
+  return rr
+ def cloud(cx,cz,s,y,sgn=1):
+  # A cloud curl, followed by a long slender tail.
+  out=[]
+  for j in range(38):
+   t=j/37;a=math.tau*1.15*t;rad=s*(.19+.81*t)
+   out.append((cx+sgn*rad*math.cos(a),y,cz+rad*.59*math.sin(a)))
+  out.extend([(cx+sgn*s*1.27,y,cz+s*.31),(cx+sgn*s*1.55,y,cz+s*.18)])
+  return out
+ # Fitted contrast fabric behind the lapels, with a waist-point rather than a rectangular block.
+ for side in [-1,1]:
+  pts=[(.46*side,1.86),(.30*side,1.90),(.13*side,1.59),(.24*side,1.34),(.34*side,1.31),(.45*side,1.34),(.47*side,1.39)]
+  patch('tailored_facing',pts,-.323,silk,'Torso',.022,.012)
+  paths('facing_edge',[xz([(.46*side,1.85),(.47*side,1.39),(.45*side,1.34),(.34*side,1.31),(.25*side,1.34)],-.331)],.006,shade,'Torso')
+  # Piped seams along the sides, not across the closing collar.
+  paths('vertical_side_seams',[xz([(.48*side,1.39),(.48*side,1.69),(.46*side,1.86)],-.307)],.008,dark,'Torso')
+ # Fine doubled stitched line on actual diagonal outer collar, with a slim contrast edge.
+ A=(.25,1.93);B=(-.31,1.25)
+ dx=B[0]-A[0];dz=B[1]-A[1];ln=math.hypot(dx,dz);nx=-dz/ln;nz=dx/ln
+ for off,ma,rad in [(-.061,dark,.009),(.061,glow,.008),(.037,accent,.005)]:
+  paths('collar_piping',[xz([(A[0]+nx*off,A[1]+nz*off),(B[0]+nx*off,B[1]+nz*off)],-.399)],rad,ma,'Torso')
+ if rich or yun:
+  stitches=[]
+  for k in range(19):
+   t=.045+k*.047;u=.018
+   stitches.append(xz([(A[0]+dx*t+nx*.044,A[1]+dz*t+nz*.044),(A[0]+dx*(t+u)+nx*.044,A[1]+dz*(t+u)+nz*.044)],-.411))
+  paths('lapel_topstitch',stitches,.0036,glow,'Torso')
+ # Individually patterned outer shoulder pieces and ornamental chest embroidery.
+ if rich:
+  for side in [-1,1]:
+   pp=[(side*.29,1.91),(side*.47,1.93),(side*.52,1.79),(side*.43,1.68),(side*.29,1.77)]
+   patch('angular_brocade_epaulette',pp,-.349,cloth,'Torso',.04)
+   paths('epaulette_gilt_border',[xz(pp+[pp[0]],-.362)],.009,glow,'Torso')
+   lines=[cloud(side*.39,1.825,.045,-.379,side),cloud(side*.39,1.45,.055,-.342,side),cloud(side*.33,1.39,.045,-.342,side),cloud(side*.42,1.55,.043,-.342,side)]
+   paths('tide_scroll_embroidery',lines,.008,glow,'Torso')
+   bead('tiny_gold_stud',(side*.385,-.377,1.78),(.032,.022,.032),brass,'Torso')
+  # Shaped waist plaque with rim, carved inset, small bordering rivets.
+  pp=[(-.19,1.205),(-.13,1.245),(.13,1.245),(.19,1.205),(.19,1.13),(.13,1.09),(-.13,1.09),(-.19,1.13)]
+  patch('gold_belt_plaque',pp,-.39,brass,'Pelvis',.05,.009)
+  patch('blue_enamel_belt',[(-.145,1.195),(-.10,1.223),(.10,1.223),(.145,1.195),(.145,1.14),(-.145,1.14)],-.410,dark,'Pelvis',.025,.007)
+  bead('oval_belt_jewel',(0,-.44,1.175),(.12,.065,.079),jade,'Pelvis')
+  for x in [-.28,.28,-.43,.43]:
+   bead('belt_rivet',(x,-.367,1.16),(.043,.027,.043),brass,'Pelvis')
+  # A light jade drop and knotted silk tassel follows the thigh, preserving seated poses.
+  paths('jade_hanging_cord',[xz([(.33,1.12),(.37,1.07),(.32,1.02)],-.345)],.010,cord,'Leg_L')
+  bead('carved_jade_drop',(.32,-.328,.981),(.114,.048,.13),jade,'Leg_L')
+  paths('jade_drop_carving',[arc(.32,.982,.037,.042,-.356),xz([(.31,.94),(.34,.985),(.30,1.02)],-.359)],.004,pearl,'Leg_L')
+  bead('tassel_knot',(.32,-.333,.90),(.05,.040,.048),brass,'Leg_L')
+  paths('silk_tassel', [xz([(.32+(i-3)*.007,.887),(.32+(i-3)*.013,.825),(.32+(i-3)*.015,.79)],-.334) for i in range(7)],.005,cord,'Leg_L')
+ elif yun:
+  # Fine petal patterns on her chest: deliberately restrained and asymmetrical in scale.
+  for side in [-1,1]:
+   pp=[(.29*side,1.914),(.46*side,1.89),(.5*side,1.78),(.36*side,1.74)]
+   patch('moon_silk_shoulder',pp,-.34,under,'Torso',.028)
+   paths('shoulder_silver_weave',[xz(pp+[pp[0]],-.354)],.006,silver,'Torso')
+   lines=[petal(side*.365,1.40,.026,.13,-.345,side*math.radians(a)) for a in [-34,0,34]]
+   lines += [arc(side*.365,1.425,.062,.028,-.345,.06,math.pi-.06)]
+   paths('lotus_chest embroidery',lines,.0055,shade,'Torso')
+  # Sculpted flower buckle, violet silk center and pearl seed.
+  for i in range(6):
+   theta=i*math.tau/6
+   x=.054*math.cos(theta);z=1.16+.048*math.sin(theta)
+   bead('silver_buckle_petal',(x,-.39,z),(.065,.029,.045),silver,'Pelvis')
+  bead('lotus_heart',(0,-.413,1.16),(.065,.038,.065),jade,'Pelvis')
+  paths('sash_silver_stitch',[xz([(-.43,1.198),(-.19,1.198)],-.365),xz([(.19,1.198),(.43,1.198)],-.365),xz([(-.43,1.121),(-.19,1.121)],-.365),xz([(.19,1.121),(.43,1.121)],-.365)],.006,silver,'Pelvis')
+  paths('braided_sash_cord',[xz([(.29,1.14),(.34,1.06),(.27,1.01)],-.34)],.010,cord,'Leg_L')
+  bead('violet_sash_bead',(.27,-.34,.99),(.052,.04,.063),jade,'Leg_L')
+  paths('sash_fine_tassels',[xz([(.27+(i-2)*.007,.963),(.28+(i-2)*.012,.908),(.29+(i-2)*.015,.865)],-.341) for i in range(5)],.0045,cord,'Leg_L')
+ else:
+  # Functional travel robes: visible hand-sewn seams, braided leather belt, wooden toggle.
+  for side in [-1,1]:
+   lines=[xz([(.444*side,1.38+i*.044),(.427*side,1.397+i*.044)],-.337) for i in range(10)]
+   paths('hand_sewn_seams',lines,.0045,glow,'Torso')
+  p('leather_belt_plate',(0,-.329,1.16),(.86,.042,.12),dark,'Pelvis',.015)
+  paths('double_belt_seam',[xz([(-.42,1.204),(.42,1.204)],-.357),xz([(-.42,1.118),(.42,1.118)],-.357)],.006,glow,'Pelvis')
+  p('bronze_travel_buckle',(0,-.361,1.16),(.19,.045,.14),brass,'Pelvis',.017)
+  p('belt_buckle_center',(0,-.389,1.16),(.13,.025,.078),dark,'Pelvis',.008)
+  p('belt_pin',(.01,-.411,1.16),(.12,.018,.022),brass,'Pelvis',.004)
+  # A modest cloth pocket rather than rich jewellery.
+  pocket=[(-.45,1.08),(-.27,1.08),(-.25,.945),(-.28,.902),(-.42,.902),(-.46,.945)]
+  patch('traveller_pouch',pocket,-.402,dark,'Leg_R',.066,.016)
+  paths('pouch_stitch',[xz(pocket+[pocket[0]],-.411)],.005,glow,'Leg_R')
+  p('pouch_flap',(-.355,-.422,1.043),(.21,.04,.075),silk,'Leg_R',.017)
+  bead('pouch_closure',(-.355,-.45,1.023),(.037,.026,.037),brass,'Leg_R')
+ # Tailored wrist bindings and hems. All details are rigid to the local forearm/thigh/foot.
+ for side,x in [('L',1),('R',-1)]:
+  ax=.63*x;lx=.245*x;arm='Forearm_'+side;leg='Leg_'+side;foot='Foot_'+side
+  # Layered cuff edges with narrow darker piping and micro-embroidery.
+  for z in [1.065,1.142]:
+   p('cuff_binding_'+side,(ax,0,z),(.404,.536,.025),dark,arm,.008)
+  if rich or yun:
+   lines=[]
+   for i in range(4):
+    cx=ax+(i-1.5)*.083
+    lines.append(xz([(cx-.029,1.091),(cx,1.122),(cx+.029,1.091),(cx,1.071),(cx-.029,1.091)],-.276))
+   paths('cuff_brocade_'+side,lines,.005,glow,arm)
+  else:
+   paths('cuff_seam_'+side,[xz([(ax-.16+i*.046,1.113),(ax-.14+i*.046,1.088)],-.274) for i in range(7)],.004,glow,arm)
+  # Two layered tapering skirt faces. End above the knee so it still bends.
+  pp=[(lx-.205,1.073),(lx+.205,1.073),(lx+.215,.805),(lx+.17,.759),(lx+.07*x,.725),(lx-.17,.759),(lx-.215,.805)]
+  y=-.332 if yun else -.303
+  patch('tapered_outer_robe_'+side,pp,y,light if rich else under if yun else cloth,leg,.035,.013)
+  pp2=[(lx-.14,1.031),(lx+.14,1.031),(lx+.153,.831),(lx+.09,.791),(lx,.773),(lx-.09,.791),(lx-.153,.831)]
+  patch('silk_inner_skirt_'+side,pp2,y-.038,under if rich or yun else silk,leg,.024,.008)
+  paths('hem_piped_border_'+side,[xz(pp[1:]+[pp[0]],y-.009),xz(pp2[1:]+[pp2[0]],y-.047)],.0055,glow if rich or yun else shade,leg)
+  if rich or yun:
+   lines=[]
+   for z in [.82,.90]:
+    if rich:lines.append(cloud(lx,z,.045,y-.052,x))
+    else:
+     lines.extend(petal(lx,z-.015,.014,.049,y-.052,math.radians(a)) for a in [-37,0,37])
+   paths('tide_or_lotus_hem_'+side,lines,.0048,shade,leg)
+  else:
+   paths('lower_robe_stitch_'+side,[xz([(lx-.17,.8+i*.04),(lx-.15,.81+i*.04)],y-.017) for i in range(6)],.004,glow,leg)
+  # Toe cap and crossed boot bindings.
+  for z in [.135,.20]:
+   p('boot_piping_'+side,(lx,-.093,z),(.46,.61,.023),silk if yun else dark,foot,.006)
+  paths('toe_stitch_'+side,[xz([(lx-.15,.12),(lx-.055,.19),(lx+.055,.19),(lx+.15,.12)],-.386)],.008,glow if rich or yun else shade,foot)
+  if rich:
+   bead('boot_gold_clasp_'+side,(lx,-.395,.17),(.055,.024,.046),brass,foot)
+ # Crown ornaments and hair ribbons. Smaller original jewellery, never obscuring the face.
+ if yun:
+  for side in [-1,1]:
+   x=.245*side
+   for a in [-.92,-.38,.25]:
+    paths('crown_flower_filament',[petal(x,2.835,.027,.092,-.23,a+side*.68)],.009,silver,'Head')
+   bead('silver_pin_pearl',(x,-.235,2.84),(.047,.035,.047),pearl,'Head')
+   # A second delicate strand on the outer temple, attached to the ornament bone.
+   bone='Ornament_L' if side>0 else 'Ornament_R'
+   line=[(.35*side,-.18,2.66),(.462*side,-.225,2.60),(.495*side,-.196,2.47),(.49*side,-.19,2.36)]
+   paths('temple_secondary_chain',[line],.006,brass,bone)
+   for i in range(4):
+    z=2.57-i*.055;bead('temple_seed_pearl',((.47+.01*i)*side,-.212,z),(.021,.022,.024),pearl,bone)
+   bead('temple_amethyst_drop',(.49*side,-.191,2.345),(.039,.032,.065),jade,bone)
+  # Gold bells are shaped and capped, not featureless wrist spheres.
+  for j,x in enumerate([-.73,-.63,-.53]):
+   bead('bell_crown',(x,-.239,1.062),(.042,.038,.042),brass,'Forearm_R')
+   bead('bell_body',(x,-.259,1.009),(.092,.076,.083),brass,'Forearm_R')
+   paths('bell_mouth',[arc(x,.981,.037,.010,-.293)],.006,dark,'Forearm_R')
+   bead('bell_clapper',(x,-.275,.961),(.027,.024,.026),brass,'Forearm_R')
+ elif rich:
+  for side in [-1,1]:
+   # Low gold filigree wings frame the tied crown.
+   line=[(.04*side,-.115,2.84),(.16*side,-.105,2.92),(.27*side,-.02,2.94),(.31*side,.055,2.88)]
+   paths('crown_gold_filigree',[line],.011,brass,'Head')
+   bead('crown_jade_seed',(.18*side,-.128,2.9),(.052,.035,.039),jade,'Head')
+  p('crown_hairpin',(0,.145,2.82),(.53,.045,.040),brass,'Head',.009)
+  bead('hairpin_cabochon',(.282,.145,2.82),(.09,.078,.083),jade,'Head')
+ else:
+  # Plain hair stick with cloth wrap and a weathered bronze cap.
+  p('wood_hair_stick',(0,.26,2.75),(.46,.035,.035),cord,'Head',.009)
+  bead('hair_stick_cap',(.24,.26,2.75),(.048,.042,.042),brass,'Head')
+  paths('hair_tie_stitch',[[(-.13,.113,2.68),(0,.105,2.70),(.13,.113,2.68)]],.007,glow,'Head')
+ # Combine added geometry by rig attachment and material. This keeps the glTF
+ # compact and avoids hundreds of extra draw calls while preserving skinning.
+ groups={}
+ for o in set(bpy.context.scene.objects)-existing:
+  if o.type!='MESH' or not o.vertex_groups or not o.data.materials:continue
+  key=(o.vertex_groups[0].name,o.data.materials[0].name);groups.setdefault(key,[]).append(o)
+ for (bone,ma),objects in groups.items():
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in objects:o.select_set(True)
+  active=objects[0];bpy.context.view_layer.objects.active=active
+  if len(objects)>1:bpy.ops.object.join()
+  active.name='V16_Detail_'+bone+'_'+ma.replace(' ','_')
+
 def person(n,rich=False,yun=False):
  clear()
- skin=material('warm skin',(.77,.50,.31),.48);hair=material('ink black hair',(.024,.022,.032) if not rich else (.040,.025,.021),.38);eye=material('ink eyes',(.013,.017,.025));white=material('eye whites',(.91,.9,.83));cloth=material('robe',(.045,.095,.19) if rich else (.045,.245,.20));light=material('lapel',(.16,.26,.38) if rich else (.22,.44,.37));edge=material('trim',(.72,.43,.12) if rich else (.49,.52,.34));pants=material('trousers',(.055,.075,.085));boot=material('boots',(.04,.035,.026));mud=material('wet mud',(.12,.083,.046))
+ skin=material('warm skin',(.81,.59,.44),.68);hair=material('ink black hair',(.023,.030,.047) if not rich else (.019,.049,.088),.46);eye=material('ink eyes',(.013,.017,.025));white=material('eye whites',(.91,.9,.83));cloth=material('robe',(.025,.17,.40) if rich else (.072,.116,.205));light=material('lapel',(.15,.46,.66) if rich else (.31,.40,.54));edge=material('trim',(.76,.49,.14) if rich else (.58,.43,.20));pants=material('trousers',(.055,.075,.085));boot=material('boots',(.04,.035,.026));mud=material('wet mud',(.12,.083,.046))
  if yun:
-  skin=material('porcelain warm skin',(.88,.66,.48),.47);cloth=material('moon-white silk',(.88,.91,.92),.48);light=material('pale blue silk',(.64,.80,.85),.45);edge=material('antique gold thread',(.74,.57,.23),.38,.25);pants=material('white inner robe',(.73,.83,.86),.60);boot=material('white embroidered shoes',(.90,.91,.86),.52);hair=material('silk black hair',(.025,.025,.034),.32)
+  skin=material('porcelain warm skin',(.92,.74,.57),.67);cloth=material('moon-white silk',(.88,.91,.92),.48);light=material('pale blue silk',(.65,.61,.78),.50);edge=material('antique gold thread',(.74,.57,.23),.38,.25);pants=material('white inner robe',(.73,.83,.86),.60);boot=material('white embroidered shoes',(.90,.91,.86),.52);hair=material('silk black hair',(.029,.037,.090),.47)
+ under=material('ivory inner robe',(.86,.88,.90),.61);accent=material('light woven piping',(.30,.66,.76) if rich else (.56,.60,.72) if yun else (.43,.49,.62),.57);gemmat=material('polished gemstone',(.24,.54,.61) if rich else (.46,.37,.68) if yun else (.29,.37,.45),.28,.18);silver=material('silver hair ornaments',(.77,.77,.85),.31,.4)
  a=bpy.data.armatures.new('Rig');r=bpy.data.objects.new('Rig',a);bpy.context.collection.objects.link(r);bpy.context.view_layer.objects.active=r;r.select_set(True);r.show_in_front=True;bpy.ops.object.mode_set(mode='EDIT')
  def b(n,h,t,p=None):
   z=a.edit_bones.new(n);z.head=h;z.tail=t
   if p:z.parent=a.edit_bones[p]
  b('Root',(0,0,0),(0,0,.3));b('Pelvis',(0,0,1.07),(0,0,1.31),'Root');b('Torso',(0,0,1.31),(0,0,1.96),'Pelvis');b('Head',(0,0,1.96),(0,0,2.67),'Torso')
+ b('HairTail',(0,.24,2.66),(0,.43,1.60),'Head')
+ if yun:
+  b('Ornament_L',(.37,-.05,2.63),(.47,-.12,2.12),'Head');b('Ornament_R',(-.37,-.05,2.63),(-.47,-.12,2.12),'Head')
  for side,x in [('L',1),('R',-1)]:
   b('Arm_'+side,(.63*x,0,1.88),(.63*x,0,1.45),'Torso')
   b('Forearm_'+side,(.63*x,0,1.45),(.63*x,0,1.04),'Arm_'+side)
@@ -102,7 +366,15 @@ def person(n,rich=False,yun=False):
   b('Foot_'+side,(.245*x,0,.15),(.245*x,-.26,.15),'Shin_'+side)
  bpy.ops.object.mode_set(mode='OBJECT')
  def p(name,loc,dim,ma,bn,bev=.035,rot=None):return box(name,loc,dim,ma,bev,r,bn,rot)
- p('robe body',(0,0,1.60),(1.01,.57,.71),cloth,'Torso',.075)
+ p('robe body',(0,0,1.60),(1.04,.59,.71),cloth,'Torso',.045)
+ # Broad independent overlapping vest panels read well in 3D block silhouette.
+ if rich:
+  for side in [-1,1]:
+   p('silk shoulder mantle',(side*.38,0,1.83),(.31,.66,.23),light,'Torso',.035,(0,side*.10,0))
+ else:
+  for side in [-1,1]:
+   p('layered cloth shoulder',(side*.35,.008,1.86),(.34,.63,.15),light if yun else cloth,'Torso',.025)
+
  p('waist robe',(0,0,1.20),(1.00,.56,.25),cloth,'Pelvis',.055)
  # Cross collar, right-closing (右衽). Character faces -Y, so +X is
  # the wearer's left. The long outer left panel crosses toward -X.
@@ -112,83 +384,143 @@ def person(n,rich=False,yun=False):
     (-.253,-.290,1.935),(.253,-.290,1.935),(0,-.290,1.615)]
  f=[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]
  inset=bpy.data.meshes.new('V shaped inner collar');inset.from_pydata(v,[],f);inset.update()
- inset_o=bpy.data.objects.new('Mesh_inner V collar',inset);bpy.context.collection.objects.link(inset_o);inset_o.data.materials.append(light);bind(inset_o,r,'Torso')
+ inset_o=bpy.data.objects.new('Mesh_inner V collar',inset);bpy.context.collection.objects.link(inset_o);inset_o.data.materials.append(under);bind(inset_o,r,'Torso')
  
  def collar_strip(name,a,b,width,y,ma):
   x=(a[0]+b[0])/2;z=(a[1]+b[1])/2
   dx=a[0]-b[0];dz=a[1]-b[1]
   p(name,(x,y,z),(width,.030,math.hypot(dx,dz)),ma,'Torso',.008,(0,math.atan2(dx,dz),0))
  collar_strip('right underlap',(-.25,1.93),(.025,1.64),.165,-.337,light)
- collar_strip('right underlap trim',(-.25,1.93),(.025,1.64),.060,-.358,edge)
+ collar_strip('right underlap trim',(-.25,1.93),(.025,1.64),.043,-.358,edge)
  collar_strip('left outer lapel',(.25,1.93),(-.31,1.25),.18,-.374,light)
- collar_strip('left outer lapel trim',(.25,1.93),(-.31,1.25),.060,-.396,edge)
- p('waist sash',(0,0,1.16),(1.04,.62,.16),edge,'Pelvis')
- p('knot',(.22,-.345,1.15),(.18,.10,.19),light,'Pelvis',.025)
- p('head',(0,0,2.27),(.84,.70,.73),skin,'Head',.155)
+ collar_strip('left outer lapel trim',(.25,1.93),(-.31,1.25),.043,-.396,edge)
+ p('waist sash',(0,0,1.16),(1.04,.62,.16),light if yun else cloth,'Pelvis')
+ p('side sash fold',(.42,-.307,1.15),(.15,.075,.13),light,'Pelvis',.025)
+ if rich:
+  p('brocade belt front',(0,-.325,1.16),(.78,.055,.135),cloth,'Pelvis',.018)
+
+ elif yun:
+  p('violet waist silk',(0,-.329,1.16),(.83,.055,.11),light,'Pelvis',.016)
+
+
+ cylinder_head(skin,r)
  # Hair cap and individual curved locks. Distinct silhouettes for Lu and Meng.
- shine=material('hair curved highlights',(.039,.038,.05) if not rich else (.073,.042,.025),.42)
- p('hair cap',(0,.025,2.59),(.89,.735,.30),hair,'Head',.145)
+ shine=material('hair curved highlights',(.050,.061,.111) if yun else (.047,.062,.092) if not rich else (.036,.105,.175),.43)
+ oval('hair cap',(0,.025,2.59),(.91,.755,.39),hair,r,'Head')
  oval('hair volume',(0,.075,2.62),(.89,.72,.35),hair,r,'Head')
- p('hair back',(0,.268,2.40),(.85,.22,.55),hair,'Head',.10)
+ oval('hair back',(0,.19,2.44),(.87,.40,.60),hair,r,'Head')
  if yun:
-  oval('ornate bun',(0,.13,2.81),(.37,.32,.27),hair,r,'Head')
-  oval('gold hairpin',(0,.115,2.76),(.48,.063,.054),edge,r,'Head')
-  # Long sweeping hair and two slender silk-like locks.
+  # Low crown with an original crescent pin and lilac jade ornaments.
+  oval('folded crown knot',(0,.17,2.80),(.40,.37,.29),hair,r,'Head')
   for side,x in [('L',1),('R',-1)]:
-   lock('long hair '+side,[(.28*x,.18,2.67),(.48*x,.38,2.37),(.37*x,.46,1.80),(.26*x,.38,1.33)],[.14,.20,.14,.004],[.09,.12,.10,.003],hair,r)
-   lock('side swept fringe '+side,[(.06*x,-.10,2.77),(.22*x,-.38,2.74),(.35*x,-.39,2.52),(.40*x,-.29,2.24)],[.04,.11,.10,.002],[.035,.065,.07,.002],shine,r)
-   lock('loose back strand '+side,[(.08*x,.26,2.66),(.18*x,.47,2.32),(.23*x,.48,1.78),(.16*x,.46,1.47)],[.05,.105,.079,.003],[.04,.065,.05,.003],shine,r)
-  oval('gold blossom',(0,-.14,2.79),(.15,.11,.12),edge,r,'Head')
+   lock('crown wave '+side,[(.06*x,.17,2.89),(.31*x,-.04,2.92),(.46*x,-.07,2.69),(.39*x,.12,2.58)],[.052,.13,.10,.003],[.045,.066,.062,.003],shine,r)
+   lock('long hair '+side,[(.24*x,.19,2.69),(.43*x,.40,2.38),(.40*x,.43,1.87),(.31*x,.38,1.31)],[.11,.19,.14,.004],[.09,.12,.09,.003],hair,r,'HairTail')
+   lock('loose back strand '+side,[(.07*x,.22,2.69),(.19*x,.45,2.39),(.24*x,.46,1.78),(.12*x,.43,1.40)],[.05,.11,.079,.003],[.04,.063,.05,.003],shine,r,'HairTail')
+   lock('side swept fringe '+side,[(.025*x,-.14,2.77),(.16*x,-.39,2.72),(.32*x,-.37,2.56),(.41*x,-.23,2.28)],[.04,.105,.108,.002],[.035,.050,.050,.002],hair,r)
+   lock('front side strand '+side,[(.32*x,.04,2.65),(.47*x,-.23,2.49),(.45*x,-.22,2.25),(.44*x,-.12,1.90 if x<0 else 2.04)],[.05,.068,.06,.002],[.04,.06,.043,.002],shine,r)
+   lock('flowing temple shoulder veil '+side,[(.32*x,.16,2.65),(.53*x,.24,2.40),(.58*x,.18,1.97),(.49*x,.13,1.36)],[.046,.09,.065,.002],[.040,.055,.043,.002],hair,r,'HairTail')
+   # Fine hair ornament strands swing from their own bones.
+   bone='Ornament_'+side
+   thread('temple chain '+side,[(.34*x,-.15,2.66),(.445*x,-.28,2.51),(.475*x,-.255,2.32),(.465*x,-.20,2.19)],.007,silver,r,bone)
+   for zy in [2.50,2.40,2.31]:
+    oval('lilac bead '+side,(.478*x,-.26 if zy>2.35 else -.247,zy),(.031,.026,.044),gemmat,r,bone)
+   gem('pendant tip '+side,(.465*x,-.20,2.17),(.048,.027,.075),silver,r,bone)
+  thread('crescent crown pin',[(-.26,-.15,2.72),(-.12,-.20,2.86),(0,-.20,2.89),(.12,-.20,2.86),(.26,-.15,2.72)],.018,silver,r,'Head')
+  gem('crown amethyst',(0,-.23,2.84),(.095,.045,.095),gemmat,r,'Head')
  elif rich:
-  oval('topknot',(0,.095,2.83),(.33,.33,.29),hair,r,'Head')
-  oval('hair tie',(0,.095,2.73),(.34,.34,.12),edge,r,'Head')
-  lock('fine sweep A',[(.22,-.08,2.79),(-.01,-.27,2.82),(-.23,-.42,2.68),(-.36,-.39,2.51)],[.026,.045,.035,.002],[.025,.034,.027,.002],shine,r)
-  lock('swept bang A',[(.27,-.14,2.76),(.03,-.43,2.80),(-.22,-.44,2.61),(-.35,-.36,2.40)],[.085,.13,.095,.004],[.045,.065,.05,.004],hair,r)
-  lock('swept bang B',[(.31,-.10,2.72),(.13,-.42,2.72),(-.04,-.43,2.57),(-.15,-.37,2.47)],[.055,.10,.074,.004],[.045,.062,.045,.003],shine,r)
-  lock('swept bang C',[(.36,-.04,2.66),(.27,-.35,2.66),(.22,-.42,2.55),(.12,-.37,2.46)],[.07,.09,.055,.004],[.05,.055,.042,.003],hair,r)
+  oval('blue topknot',(0,.12,2.84),(.32,.34,.31),hair,r,'Head')
+  oval('gold hair clasp',(0,.12,2.76),(.35,.34,.085),edge,r,'Head')
+  sweeps=[
+   ([(.25,.02,2.78),(.09,-.25,2.90),(-.18,-.41,2.72),(-.37,-.30,2.51)],[.052,.116,.076,.002]),
+   ([(.26,-.02,2.77),(.15,-.32,2.81),(-.04,-.40,2.67),(-.18,-.35,2.43)],[.043,.094,.065,.002]),
+   ([(.31,.05,2.74),(.27,-.22,2.77),(.14,-.39,2.65),(.06,-.35,2.51)],[.034,.076,.050,.002]),
+   ([(.28,.10,2.75),(.44,-.13,2.71),(.46,-.31,2.54),(.39,-.19,2.35)],[.061,.091,.060,.002]),
+   ([(-.24,.14,2.75),(-.46,-.03,2.66),(-.46,-.22,2.46),(-.42,-.14,2.26)],[.042,.074,.053,.002])]
+  for i,(points,widths) in enumerate(sweeps):
+   lock('blue asymmetric swept fringe '+str(i),points,widths,[.028,.048,.043,.002],shine if i%2 else hair,r)
+  for side in [-1,1]:
+   lock('blue shoulder side lock '+str(side),[(.36*side,.17,2.65),(.53*side,.29,2.28),(.55*side,.22,1.97),(.52*side,.13,1.70+(.08 if side<0 else 0))],[.042,.085,.052,.002],[.038,.060,.043,.002],hair,r,'HairTail')
+  for i,x in enumerate([-.20,0,.20]):
+   lock('blue long back '+str(i),[(x,.17,2.70),(x*1.25,.42,2.54),(x,.42,1.96),(x*.65,.40,1.55+abs(x)*.45)],[.075,.12,.10,.004],[.045,.08,.07,.002],hair if i%2 else shine,r,'HairTail')
+  thread('azure crown clasp',[(-.19,-.05,2.78),(-.08,-.12,2.86),(.10,-.11,2.87),(.22,-.05,2.78)],.016,edge,r,'Head')
+  gem('small crown jade',(0,-.13,2.84),(.065,.035,.065),gemmat,r,'Head')
  else:
-  oval('topknot',(0,.095,2.83),(.33,.33,.29),hair,r,'Head')
-  oval('hair tie',(0,.095,2.73),(.34,.34,.12),edge,r,'Head')
-  lock('fine fringe A',[(-.19,-.07,2.80),(-.03,-.25,2.82),(.21,-.38,2.68),(.34,-.36,2.52)],[.025,.045,.035,.002],[.025,.034,.027,.002],shine,r)
-  lock('fringe A',[(-.23,-.09,2.76),(-.11,-.35,2.81),(.18,-.44,2.65),(.31,-.37,2.43)],[.07,.12,.089,.004],[.04,.08,.052,.003],hair,r)
-  lock('fringe B',[(-.31,-.10,2.71),(-.26,-.40,2.74),(-.08,-.44,2.63),(.04,-.39,2.46)],[.07,.115,.08,.004],[.05,.07,.052,.003],shine,r)
-  lock('fringe C',[(-.31,-.12,2.67),(-.38,-.37,2.68),(-.25,-.42,2.54),(-.19,-.37,2.43)],[.065,.092,.066,.004],[.04,.065,.05,.003],hair,r)
+  # Simple swept shorter fringe and sturdy tied ponytail.
+  oval('tied knot',(0,.21,2.77),(.30,.33,.24),hair,r,'Head')
+  oval('dark cloth hair tie',(0,.25,2.68),(.28,.27,.09),light,r,'Head')
+  swept=[
+   ([(-.22,.08,2.78),(-.17,-.15,2.88),(.09,-.40,2.67),(.35,-.36,2.51)],[.068,.105,.064,.002]),
+   ([(-.27,.00,2.76),(-.22,-.24,2.78),(-.03,-.40,2.64),(.17,-.37,2.51)],[.045,.085,.058,.002]),
+   ([(-.33,.02,2.71),(-.39,-.27,2.70),(-.28,-.37,2.54),(-.22,-.33,2.42)],[.042,.070,.05,.002]),
+   ([(.17,.10,2.77),(.38,-.10,2.70),(.42,-.25,2.53),(.38,-.17,2.36)],[.034,.071,.045,.002])]
+  for i,(points,widths) in enumerate(swept):
+   lock('traveller side swept fringe '+str(i),points,widths,[.030,.045,.039,.002],shine if i%2==0 else hair,r)
+  for x in [-.075,.075]:
+   lock('tied ponytail '+str(x),[(x,.25,2.71),(x,.49,2.68),(x,.55,2.22),(x*.5,.44,1.70)],[.06,.097,.075,.003],[.05,.075,.06,.003],hair,r,'HairTail')
  for side,x in [('L',1),('R',-1)]:
-  p('side hair '+side,(.402*x,.065,2.47),(.12,.42,.36),hair,'Head',.056)
+  oval('side hair '+side,(.385*x,.065,2.47),(.16,.41,.39),hair,r,'Head')
   oval('ear '+side,(.414*x,-.015,2.24),(.11,.19,.17),skin,r,'Head')
   lock('temple '+side,[(.32*x,.04,2.70),(.46*x,-.14,2.65),(.46*x,-.24,2.46),(.41*x,-.20,2.28)],[.08,.11,.07,.003],[.065,.085,.06,.003],hair,r)
-  # Neutral visible facial features in the editable Blender model.
-  oval('FacePreview_eye_'+side,(.164*x,-.352,2.32),(.13,.025,.17),eye,r,'Head')
-  oval('FacePreview_glint_'+side,(.164*x-.021,-.366,2.35),(.035,.008,.04),white,r,'Head')
-  p('FacePreview_brow_'+side,(.164*x,-.354,2.435),(.15,.015,.026),hair,'Head',.007)
- p('FacePreview_mouth',(0,-.355,2.12),(.13,.015,.028),eye,'Head',.008)
+  lock('layered temple '+side,[(.27*x,.075,2.75),(.47*x,.02,2.64),(.48*x,-.10,2.48),(.435*x,-.15,2.37)],[.05,.075,.06,.003],[.035,.052,.04,.002],shine,r)
+  # Neutral anime-shaped eyes as curved surface patches; the webpage hides
+  # these and draws its animated face decal over the same cylindrical surface.
+  def patch(name,points,ma,offset):
+   cx=sum(v[0] for v in points)/len(points);cz=sum(v[1] for v in points)/len(points)
+   vv=[(cx,face_front(cx,cz)-offset,cz)]+[(xx,face_front(xx,zz)-offset,zz) for xx,zz in points]
+   f=[(0,i+1,(i+1)%len(points)+1) for i in range(len(points))]
+   mesh=bpy.data.meshes.new(name);mesh.from_pydata(vv,[],f);mesh.update()
+   o=bpy.data.objects.new('Mesh_FacePreview_'+name,mesh);bpy.context.collection.objects.link(o);o.data.materials.append(ma);bind(o,r,'Head')
+  xx=.150*x;zz=2.318+(0.005 if rich else 0)
+  iris=material('neutral iris '+side,(.22,.17,.34) if yun else (.13,.27,.36) if rich else (.12,.15,.21),.45)
+  def almond(rx,ry):
+   pts=[]
+   for k in range(48):
+    a=k*math.tau/48;co=math.cos(a);sn=math.sin(a)
+    pts.append((xx+co*rx,zz+math.copysign(abs(sn)**1.43,sn)*ry+co*x*.009))
+   return pts
+  patch('eyeLiner_'+side,almond(.097,.047 if yun else .052 if rich else .056),eye,.010)
+  patch('white_'+side,almond(.088,.038 if yun else .041 if rich else .043),white,.014)
+  def circle(cx,cz,rx,ry):return [(cx+rx*math.cos(k*math.tau/40),cz+ry*math.sin(k*math.tau/40)) for k in range(40)]
+  patch('iris_'+side,circle(xx,zz+.001,.036,.035 if yun else .038 if rich else .041),iris,.017)
+  patch('pupil_'+side,circle(xx,zz+.003,.018,.024 if yun else .027),eye,.020)
+  patch('glint_'+side,circle(xx-.013,zz+.020,.010,.013),white,.023)
+  patch('brow_'+side,[(xx-.088,2.417-x*.015),(xx-.027,2.435),(xx+.034,2.432),(xx+.087,2.418+x*.014),(xx+.031,2.418),(xx-.024,2.420)],hair,.013)
+ # The neutral mouth is a small composed smile rather than a rigid dash.
+ thread('FacePreview_mouth',[(-.052,face_front(-.052,2.127)-.012,2.127),(0,face_front(0,2.113 if rich else 2.122 if yun else 2.119)-.012,2.113 if rich else 2.122 if yun else 2.119),(.052,face_front(.052,2.129)-.012,2.129)],.006,eye,r,'Head')
  for side,x in [('L',1),('R',-1)]:
   armx=.63*x
-  soft_limb('flex sleeve '+side,armx,[(1.94,.105,.20),(1.89,.195,.26),(1.77,.197,.27),(1.58,.18,.235),(1.51,.17,.212),(1.45,.17,.211),(1.39,.17,.215),(1.31,.177,.23),(1.15,.19,.247),(1.07,.17,.224)],1.45,'Arm_'+side,'Forearm_'+side,cloth,r)
-  p('cuff '+side,(armx,0,1.09),(.375,.49,.105),edge,'Forearm_'+side,.025)
-  p('cuff silk band '+side,(armx,0,1.155),(.378,.49,.055),light,'Forearm_'+side,.014)
-  p('hand '+side,(armx,0,.965),(.31,.36,.20),skin,'Hand_'+side,.054)
+  soft_limb('flex sleeve '+side,armx,[(1.94,.145,.225),(1.89,.202,.265),(1.77,.201,.27),(1.58,.191,.245),(1.51,.17,.212),(1.45,.17,.211),(1.39,.17,.215),(1.31,.177,.23),(1.15,.19,.247),(1.07,.17,.224)],1.45,'Arm_'+side,'Forearm_'+side,cloth,r)
+  if rich:
+   p('contrasting ivory sleeve lining '+side,(armx,0,1.19),(.386,.51,.25),under,'Forearm_'+side,.028)
+  elif yun:
+   p('lavender cuff lining '+side,(armx,0,1.16),(.381,.51,.16),light,'Forearm_'+side,.024)
+  else:
+   p('travel cuff binding '+side,(armx,0,1.17),(.38,.50,.17),light,'Forearm_'+side,.021)
+  p('cuff '+side,(armx,0,1.09),(.392,.52,.105),light if yun else edge if rich else cloth,'Forearm_'+side,.02)
+  p('cuff silk band '+side,(armx,0,1.155),(.40,.53,.042),accent,'Forearm_'+side,.008)
+  p('hand '+side,(armx,0,.965),(.34,.38,.22),skin,'Hand_'+side,.037)
   p('thumb '+side,(armx-.145*x,-.075,.99),(.085,.16,.12),skin,'Hand_'+side,.028)
   legx=.245*x
   soft_limb('flex trouser '+side,legx,[(1.08,.19,.23),(1.02,.225,.245),(.84,.217,.23),(.70,.202,.214),(.65,.194,.201),(.60,.190,.201),(.54,.191,.20),(.47,.196,.209),(.31,.20,.21),(.19,.17,.18)],.60,'Leg_'+side,'Shin_'+side,pants,r)
-  p('robe skirt '+side,(legx,0,.92),(.475,.52,.34),cloth,'Leg_'+side,.055)
-  p('robe edge '+side,(legx,-.269,.77),(.44,.04,.052),edge,'Leg_'+side,.012)
-  p('boot '+side,(legx,-.085,.145),(.45,.59,.27),boot,'Foot_'+side,.054)
+  if not yun:p('robe skirt '+side,(legx,0,.92),(.475,.52,.34),cloth,'Leg_'+side,.055)
+
+  p('boot '+side,(legx,-.085,.145),(.45,.59,.27),boot,'Foot_'+side,.035)
   p('boot sole '+side,(legx,-.085,.031),(.455,.595,.053),light,'Foot_'+side,.013)
   if not rich and not yun:p('mud '+side,(legx,-.380,.095),(.36,.013,.10),mud,'Foot_'+side,.016)
  if yun:
-  for i,x in enumerate([-.73,-.63,-.53]):
-   oval('gold wrist bell '+str(i),(x,-.215,1.03),(.105,.105,.115),edge,r,'Forearm_R')
+
   # Robe skirts follow the thigh joints rather than locking the knees.
   for side,x in [('L',1),('R',-1)]:
    p('outer flowing robe '+side,(.245*x,.025,.85),(.50,.57,.43),cloth,'Leg_'+side,.07)
   p('white sash ribbon',(0,.315,.92),(.13,.055,.48),light,'Pelvis',.02)
- if rich:
-  p('jade pendant',(.33,-.345,1.04),(.12,.06,.26),material('jade',(.07,.52,.36),.25),'Pelvis',.02)
+ garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
  export(n)
+if os.getenv('WENDOW_YUN_ONLY')=='1':
+ person('yun_zhi',False,True);raise SystemExit(0)
 person('lu_yang');person('meng_jingzhou',True);person('yun_zhi',False,True)
+if os.getenv('WENDOW_HEROES_ONLY')=='1': raise SystemExit(0)
 clear()
-wood=material('deep lacquered rosewood',(.105,.045,.025),.44);wood2=material('warm sandalwood',(.27,.105,.048),.52);gold=material('brushed imperial brass',(.70,.42,.12),.3,.55);roof=material('midnight teal enamel',(.025,.10,.12),.35,.18);cloth=material('brocade blue',(.055,.14,.22),.70);red=material('woven red carpet',(.30,.055,.038),.85);black=material('dark iron',(.045,.054,.06),.4,.7);lamp=material('paper lantern glow',(.99,.65,.24),.45,0,2.7);hide=material('pearl white coat',(.82,.84,.83),.45);white=material('warm ivory muzzle',(.69,.65,.61),.5);mane=material('silver mane',(.52,.63,.66),.33);mane2=material('silver white flowing strands',(.82,.88,.90),.4);scale=material('mystic pale jade scales',(.13,.53,.42),.25,.3,.32);eyes=material('dark horse eyes',(.012,.022,.025),.2);harness=material('deep jade leather',(.025,.13,.14),.44)
+wood=material('blue black lacquer',(.05,.105,.135),.43);wood2=material('warm cedar',(.35,.245,.15),.56);gold=material('brushed imperial brass',(.70,.48,.18),.35,.36);roof=material('deep blue glazed roof',(.027,.10,.16),.36,.18);cloth=material('brocade blue',(.038,.135,.235),.72);ivory=material('ivory lacquer panels',(.76,.73,.61),.56);bluegrey=material('grey blue panels',(.17,.30,.36),.48);silk=material('mist-blue curtain silk',(.54,.66,.73),.64);red=material('woven red carpet',(.30,.055,.038),.85);black=material('dark iron',(.045,.054,.06),.4,.7);lamp=material('paper lantern glow',(.99,.65,.24),.45,0,2.7);hide=material('pearl white coat',(.82,.84,.83),.45);white=material('warm ivory muzzle',(.69,.65,.61),.5);mane=material('silver mane',(.52,.63,.66),.33);mane2=material('silver white flowing strands',(.82,.88,.90),.4);scale=material('mystic pale jade scales',(.13,.53,.42),.25,.3,.32);eyes=material('dark horse eyes',(.012,.022,.025),.2);harness=material('deep jade leather',(.025,.13,.14),.44)
 car=empty('Carriage',(0,0,0));horse=empty('Horse',(0,-3.9,0))
 def c(n,l,d,m,b=.04,rot=None):return box(n,l,d,m,b,car,rot=rot)
 # Cabin stretches rearward: keep front step interface, add real room for three adults.
@@ -198,17 +530,41 @@ for x in [-1.06,1.06]:
  for y in [-1.35,2.64]:
   c('carved gold column',(x,y,2.76),(.18,.19,2.93),gold,.045)
   for z in [1.46,1.70,4.02]:c('column collar',(x,y,z),(.26,.27,.11),wood2,.025)
-c('rear wall',(0,2.62,2.51),(2.13,.14,2.26),wood2)
-c('left wall',(-1.07,.64,1.69),(.15,3.97,.59),wood2)
-c('right wall',(1.07,1.17,1.69),(.15,3.18,.59),wood2)
-# Carved panels and window lattice on the far wall, leaving the near entry open.
-for y in [-1.0,-.25,.5,1.25,2.0]:
- c('far lattice post',(-1.07,y,2.95),(.08,.065,1.55),gold,.012)
-for z in [2.22,3.78]:
- c('far window trim',(-1.08,.64,z),(.10,3.92,.11),gold,.018)
-for y in [-.62,.13,.88,1.63]:
- c('lattice diagonal',(-1.075,y,3.00),(.058,.075,1.60),gold,.012,(.44,0,0))
- c('lattice crossing',(-1.073,y,3.00),(.058,.075,1.60),gold,.012,(-.44,0,0))
+c('rear wall',(0,2.62,2.51),(2.13,.14,2.26),ivory)
+c('left wall',(-1.07,.64,1.69),(.15,3.97,.59),ivory)
+c('right wall',(1.07,1.17,1.69),(.15,3.18,.59),ivory)
+# Hand-built window lattice, dark blue frame, ivory recessed panels, original geometric motifs.
+for y in [-1.00,-.22,.56,1.34,2.12]:
+ c('lacquer window post',(-1.07,y,2.97),(.12,.09,1.72),wood,.016)
+ c('brass post inset',(-.998,y,2.97),(.022,.035,1.61),gold,.005)
+for z in [2.18,3.78]:
+ c('window horizontal sill',(-1.08,.64,z),(.19,3.98,.16),wood,.02)
+ c('brass sill inlay',(-.970,.64,z),(.023,3.86,.035),gold,.007)
+for y in [-.61,.17,.95,1.73]:
+ for z in [2.48,2.84,3.20,3.56]:
+  c('window lattice rail',(-1.08,y,z),(.047,.68,.042),bluegrey,.007)
+ c('window center mullion',(-1.08,y,2.97),(.057,.042,1.55),bluegrey,.007)
+ # Lower panel with layered inset frame, including the exterior side.
+ for sx in [-1,1]:
+  c('inset blue frame',(-1.07+sx*.083,y,1.70),(.035,.68,.44),wood,.012)
+  c('inset ivory panel',(-1.07+sx*.106,y,1.70),(.035,.56,.32),ivory,.014)
+  c('inset brass diamond',(-1.07+sx*.128,y,1.70),(.018,.105,.105),gold,.007,(math.pi/4,0,0))
+for y in [-.32,.58,1.48,2.22]:
+ c('near wall frame',(1.154,y,1.70),(.045,.67,.43),wood,.014)
+ c('near wall panel',(1.182,y,1.70),(.025,.54,.31),bluegrey,.013)
+ c('near wall brass diamond',(1.201,y,1.70),(.02,.105,.105),gold,.007,(math.pi/4,0,0))
+for z in [1.95,3.75]:
+ c('rear crossbeam',(0,2.54,z),(2.14,.12,.12),wood,.016)
+for x in [-.72,0,.72]:
+ c('rear frame vertical',(x,2.53,3.02),(.07,.11,1.44),wood,.009)
+for x in [-.36,.36]:
+ for z in [2.81,3.14,3.47]:
+  c('rear wood glazing bars',(x,2.52,z),(.68,.075,.036),bluegrey,.006)
+# Small fabric swags on the far windows, kept clear of the actors and camera.
+for y in [-1.22,2.37]:
+ for j in range(5):
+  c('far curtain pleat',(-.96+math.sin(j*1.3)*.032,y+(j-2)*.053,3.05),(.068,.08,1.36),silk,.028,(.05*(j-2),0,0))
+ c('curtain tie',(-.90,y,2.74),(.04,.32,.055),gold,.012)
 for x in [-1.06,1.06]:
  c('side brass rail',(x,.64,1.99),(.12,3.98,.085),gold,.02)
 # Three seating zones: front, rear, and far-side bench.
@@ -231,6 +587,14 @@ for x in [-.67,.67]:
  for y in [-1.70,2.98]:
   c('upturned eave',(x,y,4.40),(.72,.50,.18),roof,.06,(-.32 if y>0 else .32,0,0))
 c('gilded ridge',(0,.64,4.64),(.27,4.97,.17),gold,.065)
+for yy in [-1.45,-.85,-.25,.35,.95,1.55,2.15,2.75]:
+ for x in [-.67,.67]:
+  c('roof rib',(x,yy,4.55),(1.51,.055,.045),bluegrey,.012,(0,.24*(1 if x>0 else -1),0))
+for x in [-1.04,1.04]:
+ c('eave carved fascia',(x,.64,4.08),(.12,3.95,.17),wood,.024)
+ for yy in [-1.00,-.22,.56,1.34,2.12]:
+  c('eave brass seal',(x,yy,4.08),(.145,.12,.12),gold,.012,(math.pi/4,0,0))
+
 for x in [-1.34,1.34]:
  c('long roof brass trim',(x,.64,4.28),(.10,4.80,.13),gold,.03)
  for y in [-1.42,2.65]:
