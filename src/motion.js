@@ -20,7 +20,8 @@ export function setupRig(model) {
   const A=b[a+'_'+side].o,C=b[c+'_'+side].o,D=b[d+'_'+side].o;
   chain[a+'_'+side]={A,C,D,l1:pos(A).distanceTo(pos(C)),l2:pos(C).distanceTo(pos(D)),endBase:worldQ(D)};
  }
- return {model,b,chain,errors:{}};
+ const skirt=[];model.traverse(o=>{if(o.isSkinnedMesh&&o.name.includes('V19_')){o.geometry=o.geometry.clone();const attr=o.geometry.attributes.position;skirt.push({o,attr,rest:attr.array.slice()});}});
+ return {model,b,chain,skirt,errors:{}};
 }
 function reset(r){for(const {o,q,p} of Object.values(r.b)){o.quaternion.copy(q);o.position.copy(p);}r.model.updateMatrixWorld(true);r.errors={};}
 function fk(r,n,x=0,y=0,z=0){const b=r.b[n];if(!b)return;b.o.quaternion.copy(b.q).multiply(Q().setFromEuler(new T.Euler(x,y,z)));b.o.updateMatrixWorld(true);}
@@ -226,7 +227,83 @@ export function finalePose(r,{x,y=0,z,yaw=0,time=0,kind='stand',look=0,pitch=0,g
 export function animateAccessories(r,role,t,real=fromStory(t)){
  if(!r.model.visible)return;
  const travelling=role==='lu'&&t<20||role==='yun'&&t>=98&&t<115.25||role==='yun'&&t>=220.3&&t<229.1;
- const a=travelling?.048:.018,phase=role==='yun'?2.3:role==='meng'?1.2:0;
- fk(r,'HairTail',a*Math.sin(real*2.6+phase),a*.62*Math.cos(real*1.7+phase),a*.85*Math.sin(real*2.1+phase));
+ const ascent=role==='yun'&&t>=220.3&&t<230.12;
+ const a=ascent?.095:travelling?.048:.018,phase=role==='yun'?2.3:role==='meng'?1.2:0;
+ fk(r,'HairTail',a*Math.sin(real*(ascent?2.1:2.6)+phase)+(ascent?.075:0),a*.62*Math.cos(real*(ascent?1.5:1.7)+phase),a*.85*Math.sin(real*(ascent?1.8:2.1)+phase));
+ if(role==='yun')updateSkirt(r,t,real);
  for(const [side,sign] of [['L',1],['R',-1]])fk(r,'Ornament_'+side,.045*Math.sin(real*2.9+sign*.4),.018*Math.sin(real*1.5+phase),.032*Math.cos(real*3.4+sign*.7));
+}
+
+// Yun Zhi's ceremonial lotus step is not a walk cycle. Her center glides
+// on a continuous path while alternating toes meet the flowers at known times.
+export const LOTUS_START=220.3, LOTUS_ARRIVE=228.8, LOTUS_COUNT=9;
+const lotusInterval=(LOTUS_ARRIVE-LOTUS_START)/(LOTUS_COUNT-1);
+export function lotusAnchor(j){
+ const f=j/(LOTUS_COUNT-1);
+ return {x:1.1+(j===0||j===LOTUS_COUNT-1?0:j%2?.19:-.19),y:5.18*f,z:1+12.32*f,t:LOTUS_START+j*lotusInterval,side:j%2?'L':'R'};
+}
+export function lotusPath(t){
+ let u=clamp((t-LOTUS_START)/(LOTUS_ARRIVE-LOTUS_START));
+ const edge=.075;if(u<edge){const q=u/edge;u=edge*q*q*(2-q);}else if(u>1-edge){const q=(1-u)/edge;u=1-edge*q*q*(2-q);}
+ // Smooth endpoint easing, linear interior so each flower contact remains at
+ // its authored cue. The little rise between flowers is deliberately restrained.
+ const p=u*(LOTUS_COUNT-1),arc=Math.sin(Math.PI*(p-Math.floor(p)))**2;
+ return {x:1.1,y:5.18*u+.045*arc,z:1+12.32*u,u,p};
+}
+export function poseLotusYun(r,t,real=fromStory(t)){
+ const {x,y,z,u,p}=lotusPath(t),turn=smooth((t-228.82)/1.30),yaw=Math.PI*turn;
+ const entry=smooth((t-LOTUS_START)/.42),exit=1-smooth((t-228.25)/.55),flow=entry*exit;
+ const a=idleBeat('yun',real),phase=p*Math.PI;
+ root(r,x,y-.075+.018*flow*Math.sin(phase*2),z,yaw,.012*flow+.009*a.breath,.012*flow*Math.sin(phase),.025*flow*Math.sin(phase),.06*flow*Math.sin(phase*.5),-.045*flow);
+ const feet={}; const pitches={};
+ for(const [side,sign] of [['L',1],['R',-1]]){
+  const stride=sign*Math.cos(phase);
+  const lift=.10*flow*(.5+.5*sign*Math.sin(phase));
+  const foot=offset(x,y,z,yaw,sign*(.245-.055*flow),.20*flow*stride,.112+lift);
+  let pitch=-.22*flow*(.5+.5*stride);
+  // Near its contact, exactly pin the corresponding ankle to the lotus center.
+  // A short smooth blend places and releases the foot without sliding.
+  for(let j=1;j<LOTUS_COUNT-1;j++){
+   const anchor=lotusAnchor(j);
+   if(anchor.side!==side)continue;
+   const dt=Math.abs(t-anchor.t);
+   if(dt<.18){
+    const w=1-smooth(dt/.18);
+    foot.lerp(V(anchor.x,anchor.y+.145,anchor.z),w);
+    pitch*=1-w;
+   }
+  }
+  if(t>=LOTUS_ARRIVE){
+   // both feet rest on the wide central flower during the unhurried turn.
+   foot.copy(offset(x,y,z,yaw,sign*.245,0,.145));pitch=0;
+  }
+  feet[side]=foot;pitches[side]=pitch;
+ }
+ legs(r,feet.L,feet.R,yaw,pitches.L,pitches.R);
+ // Soft low sleeves; one hand settles near the sash, the other drifts outward.
+ const announce=smooth((t-230.4)/.65)*(1-smooth((t-237.4)/.7));
+ const l=offset(x,y,z,yaw,.49+.068*flow,.19+.036*Math.sin(phase)*flow,1.22+.02*a.breath+.035*flow);
+ const rr=offset(x,y,z,yaw,-.38-.07*flow,.29+.035*flow,1.25+.035*a.shift);
+ rr.lerp(offset(x,y,z,yaw,-.47,.43,1.55),announce*.70);
+ arms(r,l,rr,yaw);
+ return {x,y,z,u,p,feet,pitches};
+}
+
+// Small cloth secondary movement: the pleats and their colored borders
+// share the same displacement, preserving lining clearance. The underlying
+// armature still controls the drape through the legs and knees.
+function updateSkirt(r,t,real){
+ const airborne=smooth((t-LOTUS_START)/.65)*(1-smooth((t-LOTUS_ARRIVE)/1.05));
+ const seated=(t>=112&&t<199.8)?smooth((t-112)/3):0;
+ const walk=t>=98&&t<107.4?1:0;
+ for(const {o,attr,rest} of r.skirt||[]){
+  for(let i=0;i<attr.count;i++){
+   const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],d=clamp((1.12-y)/1.0),ang=Math.atan2(z,x),hem=d*d;
+   const wave=hem*((.010+.020*walk+.043*airborne)*Math.sin(real*2.35+ang*2.6+d*1.8));
+   // Backward drift while rising, very slight side sway; reduce wind seated.
+   const shift=airborne*hem*(-.065+.028*Math.sin(real*1.9+ang));
+   attr.setXYZ(i,x+wave*Math.cos(ang)*(1-.7*seated),y+hem*(.010+.032*airborne)*Math.sin(real*2.05+ang),z+wave*Math.sin(ang)+shift);
+  }
+  attr.needsUpdate=true;o.geometry.computeVertexNormals();
+ }
 }

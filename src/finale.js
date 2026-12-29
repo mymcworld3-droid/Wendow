@@ -1,7 +1,8 @@
+import {createLotusPath} from './lotus.js';
 import {APPLICANT_PALETTES,CORE_PALETTES,ELDER_PALETTE,poseNPC,drawNPCFace} from './npcs.js';
 import {sanctuary} from './sanctuary.js';
 import * as T from 'three';
-import {animateLu,animateMeng,animateYun,finalePose,animateAccessories} from './motion.js';
+import {animateLu,animateMeng,animateYun,finalePose,animateAccessories,poseLotusYun,lotusPath} from './motion.js';
 import {cue} from './story.js';
 import {createAttention,idleBeat} from './attention.js';
 const clamp=x=>Math.max(0,Math.min(1,x)),sm=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
@@ -116,10 +117,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  const mkShadow=(x,z,sx,sz)=>{const m=M(new T.PlaneGeometry(sx,sz),sombra,x,.015,z);m.rotation.x=-Math.PI/2;return m;};
  crowd.forEach(a=>mkShadow(a.g.position.x,a.g.position.z,1.6,1.1));mkShadow(3.4,-1.1,1.6,1.1);
  const heroShadows=[mkShadow(-.85,-.9,1.8,1.4),mkShadow(-2.7,-1,1.8,1.4),mkShadow(1.1,1,1.8,1.4)];
- const lotusMat=mat('#fffaf0',.39),lotusTint=mat('#f4c6cf',.5),lotusCore=mat('#d7bd72',.4);
- const lotuses=[];for(let j=0;j<8;j++){const g=group(0,0,0);let center=M(new T.SphereGeometry(.25,10,7),lotusCore,0,.07,0,g);center.scale.y=.25;
-  for(let k=0;k<18;k++){let a=k<10?k*TAU/10:(k-10)*TAU/8+.2;let o=M(new T.SphereGeometry(1,10,6),k%2?lotusMat:lotusTint,Math.sin(a)*.45,.14,Math.cos(a)*.45,g);o.scale.set(.20,.14,.58);o.rotation.y=a;o.rotation.x=-.24;if(k>=10){o.scale.set(.17,.095,.36);o.rotation.x=-.55;o.position.multiplyScalar(.64);o.position.y=.20;} }
-  const ring=M(new T.TorusGeometry(.9,.024,5,32),vmat,0,.015,0,g);ring.rotation.x=Math.PI/2;lotuses.push(g);}
+ const lotusPathFX=createLotusPath(world);
  // A warm amber pool of light around the lotus ascent, with drifting motes.
  const motes=[];for(let i=0;i<45;i++){let o=M(new T.SphereGeometry(.035+r()*.025,5,4),vmat,0,0,0);motes.push(o);}
  const attention=createAttention({lu:{model:lu,rig:luRig,face:luFace},meng:{model:meng,rig:mengRig,face:mengFace},yun:{model:yun,rig:yunRig,face:yunFace}});
@@ -141,13 +139,13 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
    const u=sm((t-199.8)/1.1),glZ=-.9;
    finalePose(luRig,{role:'lu',real,x:-.85,y:0,z:glZ,yaw:t<218.4?.14:.65,time:t,look:t<209?.10:.28,pitch:t<205?-.24:t<218.4?-.03:-.32,gesture:cue(t)?.[2]==='lu'?.37:0});
    finalePose(mengRig,{role:'meng',real,x:-2.7,y:0,z:-1.0,yaw:.33,time:t,look:t<219?.34:.46,pitch:t<205?-.28:-.22,gesture:cue(t)?.[2]==='meng'?.75:0});
-   const flight=clamp((t-220.3)/8.5),k=flight*7,fy=k*.74,fz=1.0+k*1.76;
-   const fly=t>=220.3&&t<228.8,turn=sm((t-227.5)/1.6),yaw=mix(0,Math.PI,turn);
-   finalePose(yunRig,{role:'yun',real,x:1.1,y:fy,z:fz,yaw,time:t,kind:fly?'walk':'stand',pitch:0,gesture:t>=230.4&&t<237.9?.55:0});
-   for(let j=0;j<8;j++){let g=lotuses[j],q=clamp((k-j+.9)*1.8);g.visible=t>=220.3&&q>0&&(j===7||t<232.3);g.position.set(1.1+(j%2?.22:-.22),j*.74-.045,1.0+j*1.76);g.scale.setScalar(sm(q)*(1-(j===7?0:1)*sm((t-229)/3.3)));}
+   const path=lotusPath(t),fy=path.y,fz=path.z;
+   if(t>=220.3)poseLotusYun(yunRig,t,real);
+   else finalePose(yunRig,{role:'yun',real,x:1.1,y:0,z:1,yaw:0,time:t,pitch:0});
+   lotusPathFX.update(t);
    for(let i=0;i<motes.length;i++){let a=i*2.399+t*1.1,m=motes[i];m.visible=t>220.3&&t<232.4;m.position.set(1.1+Math.cos(a)*(.35+i%6*.16),fy+((i*.17+t*.21)%2.1),fz+Math.sin(a)*(.4+i%5*.15));}
   }
-  if(!onGround){lotuses.forEach(g=>g.visible=false);motes.forEach(g=>g.visible=false)}
+  if(!onGround){lotusPathFX.update(0);motes.forEach(g=>g.visible=false)}
   for(const o of cast){
    if(o.kind==='flyer'&&o.g.parent?.visible===false)continue;
    poseNPC(o,t,real);
@@ -163,8 +161,8 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   else if(t>=212.2&&t<216.4)cam([-.6,2.3+(t-212.2)*.52,1.6],[0,6.8,15],48);
   else if(t<218.4)cam([2.05,2.65,3.05],[3.4,1.89,-1.1],38);
   else if(t<220.3)cam([2.5,2.15,4.45],[-.1,1.55,-.2],40);
-  else if(t<225.0){let f=clamp((t-220.3)/8.5);cam([6.0,2.6+f*4.8,-2+f*8],[1.1,1.35+f*5.2,1.0+f*12.3],47);}
-  else if(t<230.4){let f=clamp((t-220.3)/8.5);cam([8-6*sm((t-225)/4.9),4.3+f*2,-3+f*5],[.5,5.8,13],49);}
+  else if(t<224.65){const p=lotusPath(t),f=sm((t-220.3)/4.35);cam([5.0-.65*f, p.y+2.25,p.z+4.9],[1.1,p.y+1.22,p.z+.1],40);}
+  else if(t<230.4){const p=lotusPath(t),f=sm((t-224.65)/5.75);cam([7.8-4.8*f,p.y+2.1,p.z+4.7-10.2*f],[1.1,p.y+1.32,p.z+.1],45+4*(1-f));}
   else if(t<238.1)cam([2.5,7.4,7.4],[1.1,6.95,13.32],40);
   else if(t<239.6)cam([-.15,2.2,3.0],[-1.8,1.6,-.95],46);
   else if(t<242.5)cam([1.7,7.0,8.0],[1.1,6.95,13.32],37);
@@ -172,5 +170,5 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   for(const o of cast)drawNPCFace(o,t,real,camera);
   renderer.render(world,camera);
  }
- return {render,world,cast};
+ return {render,world,cast,lotusPathFX};
 }

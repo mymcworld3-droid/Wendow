@@ -25,8 +25,8 @@ for(const [file,role,pose] of [['lu_yang','lu',animateLu],['meng_jingzhou','meng
    covered.add(bn);
   }
  }
- for(const bn of ['Head','Torso','Pelvis','Forearm_L','Forearm_R','Leg_L','Leg_R','Foot_L','Foot_R'])assert.ok(covered.has(bn),file+' missing '+bn);
- if(role==='yun')assert.ok(covered.has('Ornament_L')&&covered.has('Ornament_R'));
+ for(const bn of ['Head','Torso','Pelvis','Forearm_L','Forearm_R',...(role==='yun'?[]:['Leg_L','Leg_R']),'Foot_L','Foot_R'])assert.ok(covered.has(bn),file+' missing '+bn);
+ if(role==='yun'){assert.ok(covered.has('Ornament_L')&&covered.has('Ornament_R'));assert.equal(r.skirt.length,4,'four new layered skirt surfaces replace the separate thigh panels');}
  let checked=0;
  for(const t of [0,7.7,20,35,98,109.65,127,156,191,220.3,235]){
   pose(r,t,wagonZ(t),fromStory(t));animateAccessories(r,role,t,fromStory(t));scene.updateMatrixWorld(true);

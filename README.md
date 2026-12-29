@@ -5,9 +5,9 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V18
+# Dao-Seeking — Chapter One, Complete Chapter V19
 
-A 3:38 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
+A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
 ## Play
 Open Block_Animation_Preview.html in a modern WebGL 2 browser. All models, code and audio are embedded. Choose Play, scene selector, speed, scrub, replay or fullscreen. The subtitle selector offers bilingual (default), Traditional Chinese, English, or off.
@@ -89,3 +89,10 @@ Horse facial animation in src/horse.js: half-lidded eyes, pupil movement, blinki
 - Individual head/eye attention, blinking, small gestures, breathing, hair motion, synchronized ceremonial bows, elder mouth animation and airborne rider poses. Geometry is shared within variants, batched into three skinned material groups, with independent skeletons and face textures per instance.
 - Run `node scripts/check-npcs.mjs` to test the actual GLBs, skin weights, independent bone and face state, deterministic seeking, and 11 sample finale times. The 64 bilingual cues and earlier story, horse, carriage and sanctuary assets are unchanged. Production build succeeds.
 - Live browser rendering requires WebGL 2. The cloud QA browser lacks it; playback and actual visual performance on the user's device have not been validated.
+
+
+## V19 — Yun Zhi's lotus ascent
+- Replaced the split thigh panels with an original continuous pleated ankle-length white hanfu skirt, ivory underlayer, lavender hem and fine silver piping. The editable Blender mesh uses smoothly blended pelvis, thigh and shin weights; Three.js adds a small time-driven cloth sway. Not a cloth-physics simulation.
+- Dedicated gliding choreography: alternating ankle targets meet the nine sculpted three-layer lotus platforms; hair trails behind, sleeves remain relaxed, and the final turn and announcement are deliberately restrained. Petals unfold before the foot approaches, then earlier flowers dissolve.
+- Two new tracking camera compositions preserve the full-body silhouette and reveal the disciples. All 64 bilingual cues and story timing, other models, NPC template and white horse animation are preserved.
+- `node scripts/check-lotus.mjs` validates four skirt surfaces, seven internal contact targets, 178 animation samples and deterministic seeks. Run `node scripts/check-npcs.mjs`, `node scripts/check-v16-models.mjs`, and `npm run standalone`. Live WebGL 2 visual playback is not verified in the cloud environment.

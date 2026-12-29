@@ -275,22 +275,23 @@ def garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
    paths('cuff_brocade_'+side,lines,.005,glow,arm)
   else:
    paths('cuff_seam_'+side,[xz([(ax-.16+i*.046,1.113),(ax-.14+i*.046,1.088)],-.274) for i in range(7)],.004,glow,arm)
-  # Two layered tapering skirt faces. End above the knee so it still bends.
-  pp=[(lx-.205,1.073),(lx+.205,1.073),(lx+.215,.805),(lx+.17,.759),(lx+.07*x,.725),(lx-.17,.759),(lx-.215,.805)]
-  y=-.332 if yun else -.303
-  patch('tapered_outer_robe_'+side,pp,y,light if rich else under if yun else cloth,leg,.035,.013)
-  pp2=[(lx-.14,1.031),(lx+.14,1.031),(lx+.153,.831),(lx+.09,.791),(lx,.773),(lx-.09,.791),(lx-.153,.831)]
-  patch('silk_inner_skirt_'+side,pp2,y-.038,under if rich or yun else silk,leg,.024,.008)
-  paths('hem_piped_border_'+side,[xz(pp[1:]+[pp[0]],y-.009),xz(pp2[1:]+[pp2[0]],y-.047)],.0055,glow if rich or yun else shade,leg)
-  if rich or yun:
-   lines=[]
-   for z in [.82,.90]:
-    if rich:lines.append(cloud(lx,z,.045,y-.052,x))
-    else:
-     lines.extend(petal(lx,z-.015,.014,.049,y-.052,math.radians(a)) for a in [-37,0,37])
-   paths('tide_or_lotus_hem_'+side,lines,.0048,shade,leg)
-  else:
-   paths('lower_robe_stitch_'+side,[xz([(lx-.17,.8+i*.04),(lx-.15,.81+i*.04)],y-.017) for i in range(6)],.004,glow,leg)
+  if not yun:
+   # Two layered tapering skirt faces. End above the knee so it still bends.
+   pp=[(lx-.205,1.073),(lx+.205,1.073),(lx+.215,.805),(lx+.17,.759),(lx+.07*x,.725),(lx-.17,.759),(lx-.215,.805)]
+   y=-.332 if yun else -.303
+   patch('tapered_outer_robe_'+side,pp,y,light if rich else under if yun else cloth,leg,.035,.013)
+   pp2=[(lx-.14,1.031),(lx+.14,1.031),(lx+.153,.831),(lx+.09,.791),(lx,.773),(lx-.09,.791),(lx-.153,.831)]
+   patch('silk_inner_skirt_'+side,pp2,y-.038,under if rich or yun else silk,leg,.024,.008)
+   paths('hem_piped_border_'+side,[xz(pp[1:]+[pp[0]],y-.009),xz(pp2[1:]+[pp2[0]],y-.047)],.0055,glow if rich or yun else shade,leg)
+   if rich or yun:
+    lines=[]
+    for z in [.82,.90]:
+     if rich:lines.append(cloud(lx,z,.045,y-.052,x))
+     else:
+      lines.extend(petal(lx,z-.015,.014,.049,y-.052,math.radians(a)) for a in [-37,0,37])
+    paths('tide_or_lotus_hem_'+side,lines,.0048,shade,leg)
+   else:
+    paths('lower_robe_stitch_'+side,[xz([(lx-.17,.8+i*.04),(lx-.15,.81+i*.04)],y-.017) for i in range(6)],.004,glow,leg)
   # Toe cap and crossed boot bindings.
   for z in [.135,.20]:
    p('boot_piping_'+side,(lx,-.093,z),(.46,.61,.023),silk if yun else dark,foot,.006)
@@ -342,6 +343,45 @@ def garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
   active=objects[0];bpy.context.view_layer.objects.active=active
   if len(objects)>1:bpy.ops.object.join()
   active.name='V16_Detail_'+bone+'_'+ma.replace(' ','_')
+
+def flowing_skirt(rig,cloth,light,under,accent):
+ # Continuous, pleated floor-length hanfu skirt. Each ring shares the same
+ # leg weights on each side, gently blends at the front/back seams, and
+ # follows the pelvis near the fitted waist. Separate layers have clearance.
+ K=80
+ def layer(name,profile,mat):
+  verts=[];faces=[]
+  for z,rx,ry in profile:
+   d=(1.13-z)/1.0
+   for j in range(K):
+    a=2*math.pi*j/K
+    pleat=1+(.014+.048*d)*math.cos(14*a)+.012*d*math.cos(28*a)
+    verts.append((rx*math.cos(a)*pleat,ry*math.sin(a)*pleat+.032*d,z+.025*d*math.cos(4*a)))
+  for i in range(len(profile)-1):
+   for j in range(K):
+    k=(j+1)%K;faces.append((i*K+j,(i+1)*K+j,(i+1)*K+k,i*K+k))
+  me=bpy.data.meshes.new(name);me.from_pydata(verts,[],faces);me.update()
+  o=bpy.data.objects.new('Mesh_'+name,me);bpy.context.collection.objects.link(o);me.materials.append(mat)
+  for f in me.polygons:f.use_smooth=True
+  groups={n:o.vertex_groups.new(name=n) for n in ['Pelvis','Leg_L','Leg_R','Shin_L','Shin_R']}
+  for i,(z,rx,ry) in enumerate(profile):
+   # Hem follows the shin; broad front/back panels blend both legs.
+   def cl(x):return max(0,min(1,x))
+   blend=cl((1.13-z)/.36);blend=blend*blend*(3-2*blend)
+   shin=cl((.75-z)/.34);shin=shin*shin*(3-2*shin)
+   for j in range(K):
+    x=math.cos(2*math.pi*j/K);left=cl(.5+x*1.67);left=left*left*(3-2*left)
+    weights=[1-blend,blend*(1-shin)*left,blend*(1-shin)*(1-left),blend*shin*left,blend*shin*(1-left)]
+    for group,w in zip(groups.values(),weights):
+     if w>1e-6:group.add([i*K+j],w,'REPLACE')
+  mod=o.modifiers.new('Flowing skirt skin','ARMATURE');mod.object=rig;mod.use_deform_preserve_volume=True;o.parent=rig
+  return o
+ layer('V19_inner_skirt',[(1.12,.49,.307),(.97,.53,.35),(.78,.59,.40),(.60,.64,.44),(.42,.69,.49),(.24,.74,.52),(.13,.75,.54)],under)
+ layer('V19_pleated_outer_skirt',[(1.13,.53,.355),(1.03,.56,.385),(.88,.60,.43),(.72,.66,.49),(.55,.72,.55),(.38,.79,.59),(.27,.81,.61)],cloth)
+ layer('V19_lavender_hem',[(.43,.79,.592),(.38,.802,.602),(.27,.827,.624),(.218,.823,.621)],light)
+ layer('V19_silver_piped_hem',[(.251,.833,.630),(.223,.835,.634),(.207,.826,.624)],accent)
+ # The inner hem is exposed below the lavender outer layer, creating a
+ # visible line of ivory silk; the shoes remain visible for lotus contact.
 
 def person(n,rich=False,yun=False):
  clear()
@@ -509,9 +549,7 @@ def person(n,rich=False,yun=False):
   if not rich and not yun:p('mud '+side,(legx,-.380,.095),(.36,.013,.10),mud,'Foot_'+side,.016)
  if yun:
 
-  # Robe skirts follow the thigh joints rather than locking the knees.
-  for side,x in [('L',1),('R',-1)]:
-   p('outer flowing robe '+side,(.245*x,.025,.85),(.50,.57,.43),cloth,'Leg_'+side,.07)
+  flowing_skirt(r,cloth,light,under,accent)
   p('white sash ribbon',(0,.315,.92),(.13,.055,.48),light,'Pelvis',.02)
  garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
  export(n)
