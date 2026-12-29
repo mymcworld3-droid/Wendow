@@ -25,7 +25,7 @@ const sample=t=>{
   if(o.isLight){assert.ok(o.intensity>=0&&o.intensity<11);state.push(o.intensity);}
  });state.push(...a.stars.geometry.attributes.position.array);return state;
 };
-for(const t of [0,115,186,220.3,AURA_BEGIN, AURA_END,244]){sample(t);assert.equal(a.root.visible,false);}
+for(const t of [0,115,186,AURA_BEGIN, AURA_END,244]){sample(t);assert.equal(a.root.visible,false);}
 assert.ok(auraState(230.8).level>.95);
 assert.ok(auraState(REVEAL_BEAT).power>auraState(REVEAL_BEAT-1).power+.16);
 assert.ok(auraState(VERDICT_BEAT).power>auraState(VERDICT_BEAT-1).power+.08);

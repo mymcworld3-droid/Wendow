@@ -1,17 +1,25 @@
 import * as T from 'three';
 const TAU=Math.PI*2,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const mix=(a,b,x)=>a+(b-a)*x;
-export const AURA_BEGIN=228.6, REVEAL_BEAT=232.05, VERDICT_BEAT=235.18, AURA_END=242.5;
-function envelope(t,start,attack,hold,release){
- return smooth((t-start)/attack)*(1-smooth((t-hold)/release));
-}
+export const AURA_BEGIN=220.3, HALO_BEGIN=228.82, REVEAL_BEAT=232.05, VERDICT_BEAT=235.18, AURA_END=242.5;
 export function auraState(t){
- // A continuous build as her last lotus blooms, rather than a full-screen flash.
- const level=envelope(t,AURA_BEGIN,2.15,240.7,1.8);
+ // The first lotus starts the pressure; each subsequent step deepens it.
+ // The last part of the buildup is reserved for turning to face the applicants.
+ const release=1-smooth((t-240.7)/1.8);
+ const level=release*(.38*smooth((t-AURA_BEGIN)/.72)+.45*smooth((t-(AURA_BEGIN+.45))/8.05)+.17*smooth((t-228.6)/2.15));
+ const darkness=release*(.31*smooth((t-AURA_BEGIN)/.85)+.45*smooth((t-(AURA_BEGIN+.55))/7.95)+.24*smooth((t-228.65)/1.7));
+ const haloLevel=release*smooth((t-HALO_BEGIN)/1.35);
  const impact=(at,width)=>{const d=(t-at)/width;return Math.exp(-d*d);};
  const emphasis=.48*impact(REVEAL_BEAT,.45)+.34*impact(VERDICT_BEAT,.48);
  const power=Math.min(1,level*(.72+emphasis));
- return {level,power,emphasis:level*emphasis};
+ return {level,power,darkness,haloLevel,emphasis:level*emphasis};
+}
+// Keep the earlier two ascent shots, but descend gently to a more imposing
+// viewing angle. Provide the moving path separately to avoid a rig dependency.
+export function ascentShot(t,p){
+ if(t<224.65){const f=smooth((t-AURA_BEGIN)/4.35);return {position:[5.0-.65*f,p.y+1.8-.55*f,p.z+4.9],target:[p.x,p.y+1.49,p.z+.1],fov:40};}
+ const f=smooth((t-224.65)/5.75);
+ return {position:[7.8-4.8*f,p.y+1.50-.45*f,p.z+4.7-10.2*f],target:[p.x,p.y+1.49+.12*f,p.z+.1],fov:45+4*(1-f)};
 }
 // A low, gently advancing camera; the face stays readable and the whole
 // figure/lotus fits the introduction shot. The verdict is a slightly closer shot.
@@ -110,8 +118,8 @@ export function createRevealAura(world){
  // Horizontal circles below the final lotus: thin inner line, wide soft outer
  // band and time-limited outward pressure ripples.
  const foot=new T.Group();foot.position.y=-.09;foot.rotation.x=-Math.PI/2;root.add(foot);
- const footRing=basic('#b6f9f0'),footGlow=basic('#a1fff3',true);
- ring(foot,1.45,.024,footRing);ring(foot,1.45,.16,footGlow);ring(foot,1.73,.019,gold);
+ const footRing=basic('#b6f9f0'),footGlow=basic('#a1fff3',true),footGold=basic('#f8ddb0');
+ ring(foot,1.45,.024,footRing);ring(foot,1.45,.16,footGlow);ring(foot,1.73,.019,footGold);
  const ripples=[];
  for(const [beat,c] of [[REVEAL_BEAT,'#adf8f1'],[REVEAL_BEAT+.26,'#ffdfa9'],[VERDICT_BEAT,'#c5fff4']]){
   const g=new T.Group();g.position.y=-.13;g.rotation.x=-Math.PI/2;root.add(g);
@@ -130,13 +138,16 @@ export function createRevealAura(world){
  const rim=new T.PointLight('#a0e5ff',0,5.2,2);rim.position.set(0,2.25,1.05);root.add(rim);
  const lotusLight=new T.PointLight('#ffe2ac',0,3.7,2);lotusLight.position.set(0,.35,0);root.add(lotusLight);
  const update=(t,position)=>{
-  const {level,power,emphasis}=auraState(t);root.visible=level>.0001;root.position.set(position.x,position.y,position.z);
+  const {level,power,darkness,haloLevel,emphasis}=auraState(t);root.visible=level>.0001;root.position.set(position.x,position.y,position.z);
+  // The moving aura is active from the first step, but the vertical lotus
+  // seal is reserved for her turn so it never passes in front of her face.
+  halo.visible=haloLevel>.0001;
   // Reset every state from the story clock so replay and time scrubbing agree.
   const age=Math.max(0,t-AURA_BEGIN);
-  halo.scale.setScalar(.81+.19*smooth(age/2.1)+.035*emphasis);
+  halo.scale.setScalar(.81+.19*smooth((t-HALO_BEGIN)/1.35)+.035*emphasis);
   outer.rotation.z=.09*age;inner.rotation.z=-.05*age;
-  ice.opacity=.82*power;gold.opacity=.75*power;glow.opacity=.19*power;detail.material.opacity=.76*power;
-  haze.material.uniforms.alpha.value=.27*power;footRing.opacity=.75*power;footGlow.opacity=.26*power;
+  ice.opacity=.82*power*haloLevel;gold.opacity=.75*power*haloLevel;glow.opacity=.19*power*haloLevel;detail.material.opacity=.76*power*haloLevel;
+  haze.material.uniforms.alpha.value=.27*power*haloLevel;footRing.opacity=.75*power;footGlow.opacity=.26*power;footGold.opacity=.55*power;
   for(const r of ripples){const u=(t-r.beat)/1.25;r.g.visible=u>=0&&u<1&&root.visible;const q=clamp(u);r.g.scale.setScalar(1.5+4.25*(1-(1-q)**2));const fade=smooth(q/.13)*(1-q)**1.65;r.core.opacity=.75*fade*level;r.soft.opacity=.24*fade*level;}
   for(const ribbon of ribbons)ribbon.update(t,power);
   petalMat.opacity=.86*level;
@@ -154,7 +165,7 @@ export function createRevealAura(world){
    if(sp[i*3+1]>1.95&&sp[i*3+2]<0&&Math.abs(sp[i*3])<1.0)sp[i*3]=(sp[i*3]<0?-1:1)*1.18;
   }
   sg.attributes.position.needsUpdate=true;starMat.opacity=.73*power;rim.intensity=9.5*power;lotusLight.intensity=4.5*power;
-  return {level,power,emphasis};
+  return {level,power,darkness,haloLevel,emphasis};
  };
  return {root,halo,foot,petals,stars,ripples,ribbons,update};
 }

@@ -34,3 +34,7 @@ body[data-subtitle="en"] .title-zh,body[data-subtitle="off"] .title-zh{display:n
 #sub-zh{text-shadow:0 1px 2px #000,0 0 5px #000}
 
 #webgl-warning{position:absolute;inset:0;display:grid;place-content:center;gap:.7rem;text-align:center;padding:8%;background:#152c2f;color:#e9f2ed;font:1rem/1.6 Arial,sans-serif}#webgl-warning strong{font-size:clamp(18px,3cqw,32px)}#webgl-warning p{margin:0;max-width:48rem}footer :disabled{opacity:.45;cursor:not-allowed}
+
+/* V27: dim the periphery gradually as the first lotus step takes hold.
+   World lighting does the central dimming; this layer stays behind captions. */
+#aura-shadow{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 43%,transparent 24%,rgba(10,23,40,.06) 43%,rgba(8,19,34,.27) 78%,rgba(5,12,25,.46) 100%)}

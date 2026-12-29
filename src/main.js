@@ -8,6 +8,7 @@ import {duration,toStory,fromStory,toLegacy,fadeAt} from './timing.js';
 import {createLore} from './lore.js';
 import {createHorseMotion} from './horse.js';
 import {createFinale} from './finale.js';
+import {auraState} from './aura.js';
 import {createAttention} from './attention.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -116,6 +117,7 @@ function display(t,real){
 }
 function render(real){
  real=clamp(real,0,duration);const t=toStory(real);
+ $('aura-shadow').style.opacity=String(.82*auraState(t).darkness);
  const carriageOn=carriageVisible(t);wagon.visible=meng.visible=carriageOn;carShadow.visible=horseShadow.visible=carriageOn;
  if(t>=186.8){
   lore.draw(toLegacy(real),t);
