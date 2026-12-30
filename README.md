@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V28
+# Dao-Seeking — Chapter One, Complete Chapter V29
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -135,3 +135,8 @@ Restored a stable eye spacing, restrained dynamic aperture and lip deformation, 
 ## V28 — Ceremonial blocking and declaration cinematography
 - The nine lotus anchors end in a dedicated presentation position in front of the two disciple wings. The new positions preserve ankle contacts, give Yun's turn a clear buffer, and align the aura with the landing.
 - A moving orbit and arrival wide shot lead into a low-angle dolly for the identity reveal, a controlled close-up and hand gesture before the declaration, then a timed cut and crane/pullback revealing the whole assembly. Stronger world-space rings emphasize the declaration; the sky shader itself now darkens with the aura. No changes to the 64 bilingual lines, chapter duration, or Blender character geometry.
+
+## V29 — Reels portrait edition
+- Default native 9:16 WebGL composition with portrait-specific camera coverage, fullscreen letterboxing as required, and controls below the image.
+- Speaker cameras persist through subtitle gaps and continuous speeches; fixed cuts fall at authored scene and dialogue boundaries. The declaration uses a single continuous push/pull/crane trajectory, with V28's aura and collision-free staging retained.
+- The complete English script is rendered one timed word at a time, with compound proper names and cultivation terms retained as one unit. Words pop from the actual presentation clock; full Traditional Chinese dialogue remains below. Existing chapter duration and 64 script cues are unchanged.

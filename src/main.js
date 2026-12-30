@@ -9,6 +9,8 @@ import {createLore} from './lore.js';
 import {createHorseMotion} from './horse.js';
 import {createFinale} from './finale.js';
 import {auraState} from './aura.js';
+import {roadShot,applyShot,REELS_ASPECT} from './cinematography.js';
+import {reelCaption} from './reels.js';
 import {createAttention} from './attention.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -19,7 +21,7 @@ import wagonUrl from '../assets/carriage_horse.glb?url';
 import rainAudioUrl from '../assets/rain_ambience.mp3?url';
 const $=id=>document.getElementById(id),holder=$('scene'),scene=new T.Scene();
 scene.background=new T.Color('#627d87');scene.fog=new T.FogExp2('#627d87',.032);
-const camera=new T.PerspectiveCamera(41,1,.1,160);
+const camera=new T.PerspectiveCamera(48,REELS_ASPECT,.1,160);
 let renderer;
 try {renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
 catch(error){
@@ -104,14 +106,15 @@ for(const z of [-2.60,1.43]){const lamp=new T.PointLight(0xffc36c,9,5.5,2);lamp.
 const cabinFill=new T.PointLight(0xffedda,5.2,5.2,2);cabinFill.position.set(0,3.91,-.7);wagon.add(cabinFill);
 const sc=document.createElement('canvas');sc.width=sc.height=128;const ctx=sc.getContext('2d');let gr=ctx.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.66)');gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,128,128);const shmat=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false});const shadow=(x,z,sx,sz)=>{let o=mesh(new T.PlaneGeometry(sx,sz),shmat,x,-.043,z,-Math.PI/2);return o};const luShadow=shadow(0,0,1.9,1.65),carShadow=shadow(0,0,3.8,5.2),horseShadow=shadow(0,0,1.9,3.1);const yunShadow=shadow(0,0,1.8,1.55);const animateHorse=createHorseMotion(wagon);
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
-const cam=(p,target,fov=40)=>{camera.position.set(...p);camera.lookAt(...target);camera.fov=fov;camera.updateProjectionMatrix()};
 const attention=createAttention({lu:{model:lu,rig:luRig,face:luFace},meng:{model:meng,rig:mengRig,face:mengFace},yun:{model:yun,rig:yunRig,face:yunFace}});
 const finale=createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yunRig,luFace,mengFace,yunFace,animateHorse,carriage:W,carRestPos,carRestQ,npcs});
 function display(t,real){
  $('title').style.opacity=String((1-smooth((t-2.25)/1.1))*smooth(t/.45));
  $('end').style.opacity=String(smooth((t-242.5)/.65));
  const active=cue(t);$('sub').classList.toggle('narration',active?.[2]==='narrator');
- $('sub-en').textContent=active?(active[2]==='narrator'?active[3]:(names[active[2]]?names[active[2]]+'  •  ':'')+'“'+active[3]+'”'):'';
+ const word=reelCaption(active,real),en=$('sub-en');
+ if(en.dataset.word!==word.key){en.dataset.word=word.key;en.textContent=word.text;en.style.setProperty('--word-size',word.size+'cqw');}
+ en.style.setProperty('--word-pop',String(word.scale));
  $('sub-zh').textContent=active?((namesZh[active[2]]?namesZh[active[2]]+'：':'')+active[4]):'';
  $('sub').hidden=!active;$('seek').value=real;$('time').textContent=formatTime(real)+' / '+formatTime(duration);
 }
@@ -147,46 +150,9 @@ function render(real){
  // Camera key/fill lights follow the moving carriage; the forest remains a real scene.
  const lightZ=t<carriageReveal?luz:luz+(wagz-luz)*smooth((t-carriageReveal)/2.4);
  key.position.set(-3,8,lightZ+4);key.target.position.set(0,0,lightZ);key.target.updateMatrixWorld();edge.position.set(4,3,lightZ-8);
- if(vision){camera.filmOffset=-12.7;cam([2.10,3.30,wagz+.38],[-.63,3.10,wagz-2.12],40);}
- else if(t<3.7)cam([6.2-t*.47,3.15-t*.20,luz+6.1-t*.43],[lux,1.35,luz+.2],42);
- else if(t<5.6)cam([lux+3.4,1.90,luz+3.8],[lux,1.35,luz],39);
- else if(t<7.7)cam([lux+1.12,2.12,luz+2.85],[lux,2.08,luz],38);
- else if(t<carriageReveal)cam([lux+2.2,1.33,luz+2.2],[lux,.87,luz],42);
- // Keep Lu in the foreground and the approaching horse in the rear lane.
- // A single wide shot makes the distance shrink continuously before the close-up.
- else if(t<approachShotEnd){const shot=approachShot(t);cam(shot.position,shot.target,shot.fov);}
-
- else if(t<15)cam([4.3,2.50,wagz+8.90],[-.65,2.12,wagz+4.3],46);
- else if(t<20.1)cam([2.85,3.40,wagz+.03],[-.63,3.15,wagz-2.12],39);
- else if(t<23.5)cam([lux+2.5,2.25,luz+2.9],[lux,1.28,luz],43);
- else if(t<27.3){const rise=smooth((t-23.5)/3.8);cam([5.3,3.0+.62*rise,wagz+4.50],[1.12,1.60+.46*rise,wagz+.61],45);}
- else if(t<30.2)cam([2.3,3.28,wagz-.55],[-.08,2.68,wagz+1.12],54);
- else if(t<43){
-  const a=cue(t);if(a?.[2]==='lu')cam([1.90,3.20,wagz-.70],[-.05,3.13,wagz+1.19],43);
-  else cam([1.94,3.30,wagz+.28],[-.63,3.10,wagz-2.12],42);
- }else if(t<97.7){
-  const a=cue(t);if(t>=47.5&&t<53){cam([6.5,3.1,wagz+5.55],[-.72,2.25,wagz+1.3],45);}
-  else if(a?.[2]==='lu'||a?.[2]==='narrator')cam([1.73,3.25,wagz-.65],[-.06,3.12,wagz+1.19],38);
-  else if(a?.[2]==='meng')cam([2.10,3.30,wagz+.38],[-.63,3.10,wagz-2.12],40);
-  else cam([4.8,3.08,wagz-.25],[-.52,2.65,wagz-.40],48);
- }else if(t<100.2)cam([4.6,2.35,wagz+7.7],[-.72,2.25,wagz+4.55],46);
- else if(t<106.8)cam([4.1,2.70,yun.position.z+3.5],[yun.position.x-.6,1.95,yun.position.z],43);
- else if(t<109.66)cam([yun.position.x-1.55,2.36,yun.position.z+2.65],[yun.position.x,2.19,yun.position.z],38);
- else if(t<111.55)cam([5.2,3.27,wagz+4.25],[1.13,2.02,wagz+.66],46);
- else if(t<115.75)cam([3.7,3.18,wagz+.20],[-1.25,2.67,wagz-.45],43);
- else if(t<116.4)cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],39);
- else if(t<183.4){
-  const a=cue(t);
-  if((t>=137.65&&t<139.2)||(t>=162.15&&t<163.5))cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],38);
-  else if(t>=147.35&&t<148.8)cam([.84,3.23,wagz-.35],[-1.79,3.13,wagz-.58],37);
-  else if(t>=173.55&&t<175)cam([2.05,3.30,wagz+.03],[-.63,3.10,wagz-2.12],39);
-  else if(t>=156&&t<162.15)cam([3.75,3.8,wagz+.20],[-.50,2.50,wagz-.45],45);
-  else if(a?.[2]==='yun')cam([.84,3.23,wagz-.35],[-1.79,3.13,wagz-.58],40);
-  else if(a?.[2]==='lu')cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],39);
-  else if(a?.[2]==='meng')cam([2.05,3.30,wagz+.03],[-.63,3.10,wagz-2.12],41);
-  else cam([4.75,3.20,wagz-.10],[-.70,2.75,wagz-.35],50);
- }else if(t<184)cam([.84,3.23,wagz-.35],[-1.79,3.13,wagz-.58],40);else cam([1.82,3.20,wagz-.65],[-.05,3.13,wagz+1.19],37);
- camera.position.y+=bob*.27 + .021*Math.sin(real*.67);camera.translateX(.018*Math.sin(real*.53));if(!vision&&t>30.2&&t<183.4){camera.fov-=.35+.4*Math.sin(real*.39);camera.updateProjectionMatrix();}
+ applyShot(camera,roadShot(t,{wagz,lux,luz,yunX:yun.position.x,yunZ:yun.position.z,vision:!!vision}));
+ // Retain subtle continuous carriage camera movement, with no per-cue reset.
+ camera.position.y+=bob*.20+.012*Math.sin(real*.67);camera.translateX(.012*Math.sin(real*.53));
  const rainCenter=t>=30.1?wagz+2.2:0;
  for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=carriageOn&&Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=98&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
  rainGeo.attributes.position.needsUpdate=true;

@@ -1,6 +1,7 @@
 import {createLotusPath} from './lotus.js';
 import {createRevealAura,auraState,revealShot,ascentShot,aftermathShot} from './aura.js';
 import {APPLICANT_PALETTES,CORE_PALETTES,ELDER_PALETTE,poseNPC,drawNPCFace} from './npcs.js';
+import {gateShot,applyShot} from './cinematography.js';
 import {discipleStation,YUN_STAGE} from './staging.js';
 import {sanctuary} from './sanctuary.js';
 import * as T from 'three';
@@ -125,7 +126,6 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
  const motes=[];for(let i=0;i<45;i++){let o=M(new T.SphereGeometry(.035+r()*.025,5,4),vmat,0,0,0);motes.push(o);}
  const attention=createAttention({lu:{model:lu,rig:luRig,face:luFace},meng:{model:meng,rig:mengRig,face:mengFace},yun:{model:yun,rig:yunRig,face:yunFace}});
  const mount=()=>{for(const o of [lu,meng,yun,wagon])if(o.parent!==world)world.add(o);};
- const cam=(p,q,fov=42)=>{camera.position.set(...p);camera.lookAt(...q);camera.fov=fov;camera.filmOffset=0;camera.updateProjectionMatrix();};
  function render(t,real){
   mount();const s=sm((t-186.8)/12.0),wz=mix(-21,-5.5,s);
   carriage.position.copy(carRestPos);carriage.quaternion.copy(carRestQ);wagon.position.set(-1.2,0,wz);animateHorse(t,wz, t<198.8?1.65:0);
@@ -165,19 +165,7 @@ export function createFinale({camera,renderer,lu,meng,yun,wagon,luRig,mengRig,yu
   const gaze=attention.apply(t,real,{mode:onGround?'gate':'arrival',elder:elder.bones.Head.b.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.30,0))});
   animateAccessories(luRig,'lu',t,real);animateAccessories(mengRig,'meng',t,real);animateAccessories(yunRig,'yun',t,real);
   luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);yunFace.draw(t,real,gaze.yun);
-  if(t<189.8)cam([12.5,5.5,wz-6.0],[-2.3,3.4,wz+1.5],53);
-  else if(t<196.9){let u=sm((t-189.8)/7.1);cam([10-10*u,5+6*u,-21+8*u],[0,13+7*u,37],55);}
-  else if(t<199.8)cam([8.5,3.6,wz+7],[-1,2.0,wz+1.4],48);
-  else if(t<204.7)cam([.3,2.55,3.7],[-2.45,1.45,-1],39);
-  else if(t<209.8)cam([.2,2.18,2.3],[-.85,1.68,-.9],37);
-  else if(t>=212.2&&t<216.4)cam([-.6,2.3+(t-212.2)*.52,1.6],[0,6.8,15],48);
-  else if(t<218.4)cam([2.05,2.65,3.05],[3.4,1.89,-1.1],38);
-  else if(t<220.3)cam([2.5,2.15,4.45],[-.1,1.55,-.2],40);
-  else if(t<230.4){const shot=ascentShot(t,lotusPath(t));cam(shot.position,shot.target,shot.fov);}
-  else if(t<238.1){const shot=revealShot(t);cam(shot.position,shot.target,shot.fov);}
-  else if(t<239.6)cam([-.15,2.2,3.0],[-1.8,1.6,-.95],46);
-  else if(t<242.5){const shot=aftermathShot(t);cam(shot.position,shot.target,shot.fov);}
-  else cam([10.0,6.0,-6.0],[0,12,25],53);
+  applyShot(camera,gateShot(t,{wz,lotus:lotusPath(t)}));
   for(const o of cast)drawNPCFace(o,t,real,camera);
   renderer.render(world,camera);
  }

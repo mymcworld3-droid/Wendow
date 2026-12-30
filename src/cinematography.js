@@ -1,0 +1,77 @@
+// Portrait compositions and edit decisions are functions of story time.
+// No cue-gap fallback, no stateful lerp, no arbitrary mid-sentence hard cuts.
+import {dialogue,carriageReveal,approachShot} from './story.js';
+import {ascentShot,revealShot,aftermathShot,VERDICT_BEAT} from './aura.js';
+import {YUN_STAGE} from './staging.js';
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
+const shot=(kind,position,target,fov)=>({kind,position,target,fov});
+const blend=(a,b,u,kind=a.kind)=>shot(kind,a.position.map((x,i)=>mix(x,b.position[i],u)),a.target.map((x,i)=>mix(x,b.target[i],u)),mix(a.fov,b.fov,u));
+export const REELS_ASPECT=9/16;
+export function heldSpeaker(t,fallback='lu'){
+ // Hold the last line's camera through silence, even if the next line is
+ // only a few frames away. Consecutive lines by one actor share one shot.
+ const line=dialogue.findLast(c=>c[0]<=t+1e-8);
+ return line?.[2]??fallback;
+}
+function cabin(t,wagz,role,vision){
+ const glide=.06*Math.sin(t*.35);
+ if(vision)return shot('lore-meng',[2.10+glide,3.29,wagz+.38],[-.63,2.55,wagz-2.12],48);
+ if(role==='yun')return shot('yun',[.84+glide,3.23,wagz-.35],[-1.79,2.95,wagz-.58],48);
+ if(role==='lu')return shot('lu',[1.82+glide,3.20,wagz-.65],[-.05,2.95,wagz+1.19],48);
+ // A narrator cue inside the carriage remains on the storytelling face.
+ return shot('meng',[2.05+glide,3.30,wagz+.12],[-.63,2.95,wagz-2.12],48);
+}
+export function roadShot(t,{wagz,lux,luz,yunX=0,yunZ=0,vision=false}){
+ if(t<4.35)return shot('opening',[lux+mix(3.0,2.15,ease(t/4.35)),2.45,luz+mix(5.4,4.6,ease(t/4.35))],[lux,1.55,luz],49);
+ if(t<8.4)return shot('road-lu',[lux+1.48,2.15,luz+3.2],[lux,1.82,luz],43);
+ if(t<12.3){
+  const mud=shot('mud',[lux+1.70,1.40,luz+2.8],[lux,1.11,luz],52),wide=approachShot(Math.max(t,carriageReveal));
+  const horse=shot('approach',[wide.position[0],3.03,wide.position[2]],[.40,1.52,-1.2],52);
+  return blend(mud,horse,ease((t-carriageReveal)/1.4),'mud-to-approach');
+ }
+ if(t<15.1)return shot('horse',[3.3,2.85,wagz+9.35],[-.72,2.1,wagz+4.35],52);
+ if(t<20.1)return cabin(t,wagz,'meng',false);
+ if(t<27.3)return shot('boarding',[5.3,3.0,wagz+4.5],[1.12,1.95,wagz+.61],54);
+ if(t<30.2)return shot('settling',[2.3,3.28,wagz-.55],[-.08,2.78,wagz+1.12],52);
+ if(t<97.7)return cabin(t,wagz,heldSpeaker(t),vision);
+ if(t<100.2)return shot('stop-carriage',[3.3,2.85,wagz+8.2],[-.72,2.05,wagz+4.55],52);
+ if(t<107.3)return shot('yun-in-rain',[yunX-2.55,2.65,yunZ+3.55],[yunX,1.62,yunZ],50);
+ if(t<109.66)return shot('yun-accept',[yunX-1.55,2.36,yunZ+2.65],[yunX,1.99,yunZ],44);
+ if(t<111.55)return shot('boarding-yun',[5.2,3.27,wagz+4.25],[1.13,2.02,wagz+.66],52);
+ if(t<115.75)return shot('yun-settling',[3.7,3.18,wagz+.20],[-1.25,2.67,wagz-.45],52);
+ if(t<116.4)return cabin(t,wagz,'yun',false);
+ return cabin(t,wagz,heldSpeaker(t),false);
+}
+function stage(kind,p,q,fov){const {x,y,z}=YUN_STAGE;return shot(kind,[x+p[0],y+p[1],z+p[2]],[x+q[0],y+q[1],z+q[2]],fov);}
+export function portraitDeclaration(t){
+ // One continuous take through the entire spoken declaration. Push in,
+ // then pull back strongly exactly when the sentence reaches its climax.
+ const v=ease((t-233.9)/(VERDICT_BEAT-233.9));
+ const push=stage('declaration', [mix(-.93,-.31,v),mix(1.62,1.55,v),-mix(5.2,4.1,v)],[0,mix(1.96,2.09,v),0],mix(47,43,v));
+ const wide=stage('declaration',[0,7.4,-29],[0,2.0,2.0],69);
+ return blend(push,wide,ease((t-VERDICT_BEAT)/2.72),'declaration');
+}
+export function gateShot(t,{wz,lotus}){
+ if(t<192){
+  const u=ease((t-186.8)/5.2);
+  return shot('rain-boundary',[mix(8,4,u),mix(4.5,6.3,u),wz-mix(6,8,u)],[-1.2,mix(3.4,8.0,u),mix(wz+1.5,15,u)],61);
+ }
+ if(t<196.9){const u=ease((t-192)/4.9);return shot('mountain',[6-6*u,5.5+5.5*u,-18+5*u],[0,15+7*u,38],63);}
+ if(t<199.8)return shot('arrival',[5.5,3.6,wz+8],[-1,2.15,wz+3],59);
+ if(t<205)return shot('gate-meng',[.0,2.52,3.2],[-2.7,1.68,-1],47);
+ if(t<210)return shot('gate-lu',[.2,2.18,2.5],[-.85,1.67,-.9],44);
+ if(t<214.6)return shot('elder',[2.05,2.65,3.05],[3.4,1.74,-1.1],45);
+ if(t<218.5){
+  const u=ease((t-214.6)/3.9);return shot('disciples',[.5,3.1+3.9*u,-5.5],[1.1,7.2,15.0],62);
+ }
+ if(t<220.4)return shot('lu-question',[.4,2.15,2.6],[-.85,1.85,-.9],46);
+ if(t<230.4){const s=ascentShot(t,lotus);return {...s,fov:s.fov+5};}
+ if(t<233.9){const s=revealShot(t);return {...s,fov:s.fov+5};}
+ if(t<238.1)return portraitDeclaration(t);
+ if(t<239.0)return shot('reaction',[.0,2.2,3.0],[-1.8,1.75,-.95],58);
+ if(t<242.5){const s=aftermathShot(t);return {...s,fov:s.fov+5};}
+ return shot('end',[10.0,6.0,-6.0],[0,15,25],64);
+}
+export function applyShot(camera,s){
+ camera.position.set(...s.position);camera.lookAt(...s.target);camera.fov=s.fov;camera.filmOffset=0;camera.updateProjectionMatrix();
+}
