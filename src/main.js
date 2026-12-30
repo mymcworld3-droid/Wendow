@@ -145,7 +145,7 @@ function render(real){
  const {x:lux,y:luy,z:luz}=animateLu(luRig,t,wagz,real);animateMeng(mengRig,t,wagz,real);animateYun(yunRig,t>=107.4&&t<=109.65?107.39:t,wagz,real);
  seatedSway(meng);if(t>=30.1)seatedSway(lu);if(t>=115.25)seatedSway(yun);
  luShadow.position.set(lux,-.043,luz);luShadow.visible=t<27;carShadow.position.set(-.72,-.043,wagz-.6);horseShadow.position.set(-.72,-.043,wagz+4.2);wagon.position.set(-.72,0,wagz);animateHorse(t,wagz,speed);
- yunShadow.visible=t>=98&&t<109.66;yunShadow.position.set(yun.position.x,-.043,yun.position.z);
+ yunShadow.visible=t>=97.15&&t<109.66;yunShadow.position.set(yun.position.x,-.043,yun.position.z);
  const gaze=attention.apply(t,real);animateAccessories(luRig,'lu',t,real);animateAccessories(mengRig,'meng',t,real);animateAccessories(yunRig,'yun',t,real);luFace.draw(t,real,gaze.lu);mengFace.draw(t,real,gaze.meng);if(yun.visible)yunFace.draw(t,real,gaze.yun);
  // Camera key/fill lights follow the moving carriage; the forest remains a real scene.
  const lightZ=t<carriageReveal?luz:luz+(wagz-luz)*smooth((t-carriageReveal)/2.4);
@@ -154,7 +154,7 @@ function render(real){
  // Retain subtle continuous carriage camera movement, with no per-cue reset.
  camera.position.y+=bob*.20+.012*Math.sin(real*.67);camera.translateX(.012*Math.sin(real*.53));
  const rainCenter=t>=30.1?wagz+2.2:0;
- for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=carriageOn&&Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=98&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
+ for(let i=0;i<rainCount;i++){let [x,y,z,len,v]=rainSeeds[i];z+=rainCenter;let Y=((y-t*v)%12+12)%12;let j=i*6;const dx=x+.1*Y;const inside=carriageOn&&Y<4.30&&Math.abs(dx+.72)<1.88&&z>wagz-2.80&&z<wagz+1.58;const dryYun=t>=97.15&&t<109.66&&Math.hypot(dx-yun.position.x,z-yun.position.z)<.83&&Y<3.6;if(inside||dryYun)Y=-10;rainPos[j]=x+.10*Y;rainPos[j+1]=Y;rainPos[j+2]=z;rainPos[j+3]=x+.10*(Y+len);rainPos[j+4]=Y+len;rainPos[j+5]=z+.03;}
  rainGeo.attributes.position.needsUpdate=true;
  for(let {r,z0,offset,scale} of ripples){r.position.z=z0+(t>=30.1?Math.max(0,Math.round((wagz-z0)/40))*40:0);let k=(t+offset)%1.6/1.6;r.scale.setScalar(.03+k*scale);r.material.opacity=.32*(1-k)}
  display(t,real);renderer.render(scene,camera);

@@ -45,7 +45,7 @@ export function createAttention(actors){
  const ids=Object.keys(actors);let snapshot={};
  function apply(t,real,{mode='carriage',elder}={}){
   const active=cue(t);let ix=dialogue.findLastIndex(a=>a[0]<=t);const line=dialogue[ix],prev=dialogue[ix-1];
-  const hasYun=actors.yun.model.visible&&t>=115.25;
+  const hasYun=actors.yun.model.visible&&t>=97.15;
   const positions={};
   for(const id of ids)positions[id]=actors[id].face.face.getWorldPosition(V());
   const out={};snapshot={};
@@ -55,7 +55,7 @@ export function createAttention(actors){
    if(mode==='carriage'){
     if(id==='lu')strength=t<30.2?0:ease((t-30.2)/.8);
     if(id==='meng')strength=t<30.2?0:ease((t-30.2)/.8);
-    if(id==='yun')strength=t<115.25?0:ease((t-115.25)/.85);
+    if(id==='yun')strength=t>=100.3&&t<109.66?.45:t<115.25?0:ease((t-115.25)/.85);
    }else if(mode==='arrival'){strength=.65;}
    else if(mode==='gate'&&id==='yun'&&t>=220.3&&t<229.1)strength=0;
    if(strength===0)continue;

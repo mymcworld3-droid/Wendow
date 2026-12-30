@@ -19,26 +19,40 @@ function cabin(t,wagz,role,vision){
  const glide=.06*Math.sin(t*.35);
  if(vision)return shot('lore-meng',[2.10+glide,3.29,wagz+.38],[-.63,2.55,wagz-2.12],48);
  if(role==='yun')return shot('yun',[.84+glide,3.23,wagz-.35],[-1.79,3.16,wagz-.58],50);
+ if(role==='lu'&&t>=184)return shot('lu',[1.60+glide,3.23,wagz-1.45],[-.05,2.95,wagz+1.19],50);
  if(role==='lu')return shot('lu',[1.82+glide,3.20,wagz-.65],[-.05,2.95,wagz+1.19],48);
  // A narrator cue inside the carriage remains on the storytelling face.
  return shot('meng',[2.05+glide,3.30,wagz+.12],[-.63,2.95,wagz-2.12],48);
 }
+// Establishing/reaction shots occupy silence only. Every spoken cue has a
+// speaker-led composition, including the first roadside reaction and invitations.
 export function roadShot(t,{wagz,lux,luz,yunX=0,yunZ=0,vision=false}){
+ const glide=.06*Math.sin(t*.35);
  if(t<4.35)return shot('opening',[lux+mix(3.0,2.15,ease(t/4.35)),2.45,luz+mix(5.4,4.6,ease(t/4.35))],[lux,1.55,luz],49);
  if(t<8.4)return shot('road-lu',[lux+1.48,2.15,luz+3.2],[lux,1.82,luz],43);
+ if(t<10.9)return shot('mud-lu',[lux+1.58,2.03,luz+3.4],[lux,1.43,luz],54);
  if(t<12.3){
-  const mud=shot('mud',[lux+1.70,1.40,luz+2.8],[lux,1.11,luz],52),wide=approachShot(Math.max(t,carriageReveal));
-  const horse=shot('approach',[wide.position[0],3.03,wide.position[2]],[.40,1.52,-1.2],52);
-  return blend(mud,horse,ease((t-carriageReveal)/1.4),'mud-to-approach');
+  const wide=approachShot(t);
+  return shot('approach',[wide.position[0],3.03,wide.position[2]],[.40,1.52,-1.2],52);
  }
+ if(t<14.7)return shot('road-lu-horse',[lux-1.30,2.25,luz-2.85],[lux,1.76,luz],47);
  if(t<15.1)return shot('horse',[3.3,2.85,wagz+9.35],[-.72,2.1,wagz+4.35],52);
  if(t<20.1)return cabin(t,wagz,'meng',false);
  if(t<27.3)return shot('boarding',[5.3,3.0,wagz+4.5],[1.12,1.95,wagz+.61],54);
  if(t<30.2)return shot('settling',[2.3,3.28,wagz-.55],[-.08,2.78,wagz+1.12],52);
- if(t<97.7)return cabin(t,wagz,heldSpeaker(t),vision);
- if(t<100.2)return shot('stop-carriage',[3.3,2.85,wagz+8.2],[-.72,2.05,wagz+4.55],52);
- if(t<107.3)return shot('yun-in-rain',[yunX-2.55,2.65,yunZ+3.55],[yunX,1.62,yunZ],50);
- if(t<109.66)return shot('yun-accept',[yunX-1.55,2.36,yunZ+2.65],[yunX,1.99,yunZ],44);
+ if(t<97.15)return cabin(t,wagz,heldSpeaker(t),vision);
+ // A short silent reveal precedes Meng's call. The horse senses Yun first.
+ if(t<98.1)return shot('yun-in-rain',[yunX-2.55,2.65,yunZ+3.55],[yunX,1.62,yunZ],50);
+ if(t<99.4)return cabin(t,wagz,'meng',false);
+ // An unobstructed side/front reaction close-up, only after the command ends.
+ if(t<100.3){
+  const u=ease((t-99.4)/.9);
+  return shot('horse-startled',[mix(2.65,2.52,u),3.23,wagz+7.25],[-.60,3.04,wagz+5.48],40);
+ }
+ // Both consecutive invitations use the same take: the scene cannot cut away
+ // just because the English kinetic word/Chinese subtitle changes.
+ if(t<107.3)return shot('meng',[2.12+glide,3.39,wagz+.13],[-.63,3.12,wagz-2.12],49);
+ if(t<109.66)return shot('yun-accept',[yunX-1.78,2.44,yunZ+2.60],[yunX,2.08,yunZ],47);
  if(t<111.55)return shot('boarding-yun',[5.2,3.27,wagz+4.25],[1.13,2.02,wagz+.66],52);
  if(t<115.75)return shot('yun-settling',[3.7,3.18,wagz+.20],[-1.25,2.67,wagz-.45],52);
  if(t<116.4)return cabin(t,wagz,'yun',false);
@@ -62,10 +76,8 @@ export function gateShot(t,{wz,lotus}){
  if(t<199.8)return shot('arrival',[5.5,3.6,wz+8],[-1,2.15,wz+3],59);
  if(t<205)return shot('gate-meng',[.0,2.52,3.2],[-2.7,1.68,-1],47);
  if(t<210)return shot('gate-lu',[.2,2.18,2.5],[-.85,1.67,-.9],44);
- if(t<214.6)return shot('elder',[2.05,2.65,3.05],[3.4,1.74,-1.1],45);
- if(t<218.5){
-  const u=ease((t-214.6)/3.9);return shot('disciples',[.5,3.1+3.9*u,-5.5],[1.1,7.2,15.0],62);
- }
+ // Keep the elder visible throughout both consecutive spoken lines.
+ if(t<218.5)return shot('elder',[2.05,2.65,3.05],[3.4,1.85,-1.1],45);
  if(t<220.4)return shot('lu-question',[.4,2.15,2.6],[-.85,1.85,-.9],46);
  if(t<230.4){const s=ascentShot(t,lotus);return {...s,fov:s.fov+5};}
  if(t<233.9){const s=revealShot(t);return {...s,fov:s.fov+5};}

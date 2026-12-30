@@ -166,23 +166,26 @@ export function animateMeng(r,t,wagz,real=fromStory(t)){
  const x=-.63,y=1.06,z=wagz-2.12,yaw=.10;
  const invitation=smooth((t-14.9)/.5)*(1-smooth((t-19.3)/.55)),inviteYun=smooth((t-100.1)/.45)*(1-smooth((t-106.6)/.5));
  const say=cue(t),speaking=say?.[2]==='meng'?smooth((t-say[0])/.35)*smooth((say[1]-t)/.4):0;
+ const notice=smooth((t-97.65)/.38)*(1-smooth((t-99.4)/.46));
  const wave=Math.max(invitation,inviteYun);
  const b=idleBeat('meng',real),listening=1-speaking;
- root(r,x,y,z,yaw,.03+.031*b.breath+.028*b.shift,.024*b.shift,.11*wave+.035*b.shift,.58*wave+.05*b.shift,-.03+.024*b.breath);
+ root(r,x,y,z,yaw,.03+.031*b.breath+.028*b.shift,.024*b.shift,.11*wave+.12*notice+.035*b.shift,.58*wave+.64*notice+.05*b.shift,-.03+.055*notice+.024*b.breath);
  legs(r,offset(x,0,z,yaw,.245,.53,deck),offset(x,0,z,yaw,-.245,.52,deck),yaw);
  const lt=offset(x,y,z,yaw,.34,.37,1.14),rt=offset(x,y,z,yaw,-.34,.34,1.14);
  lt.lerp(V(x+.99,2.98+.055*Math.sin(t*7),z+.54+.04*Math.sin(t*6)),wave*.94);
  rt.lerp(offset(x,y,z,yaw,-.48,.43,1.43+.09*Math.sin(real*3.5)),speaking*.85);
+ // Brief raised hand when Meng calls for the carriage to stop.
+ lt.lerp(V(x+.88,2.99,z+.55),notice*.86);
  lt.add(V(.018*b.shift,.035*b.breath*listening,.027*b.fingers));rt.add(V(.018*b.fingers,.03*b.shift*listening,.023*b.breath));
  arms(r,lt,rt,yaw);
 }
 export function animateYun(r,t,wagz,real=fromStory(t)){
- r.model.visible=t>=98;
- if(t<98)return;
+ r.model.visible=t>=97.15;
+ if(t<97.15)return;
  const stopZ=wagonZ(100);
  let x=widened(2.31),y=-.10,z=stopZ+.58,yaw=-Math.PI/2,lean=.025,lf,rf,lt,rt;
  if(t<107.4){
-  const u=smooth((t-98)/2),f=1-u;z-=f*1.25;yaw=mix(0,-Math.PI/2,smooth((t-99.8)/1.1));y+=.014*Math.sin(t*8)*f;
+  const u=smooth((t-97.15)/2.85),f=1-u;z-=f*1.25;yaw=mix(0,-Math.PI/2,smooth((t-99.8)/1.1));y+=.014*Math.sin(t*8)*f;
   lf=offset(x,0,z,yaw,.245,0,floor+Math.max(0,Math.sin(t*6))*f*.18);
   rf=offset(x,0,z,yaw,-.245,0,floor+Math.max(0,-Math.sin(t*6))*f*.18);
   root(r,x,y,z,yaw,.02,0,0,0,-.03);legs(r,lf,rf,yaw);
