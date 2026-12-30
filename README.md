@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V33
+# Dao-Seeking — Chapter One, Complete Chapter V34
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -155,3 +155,6 @@ Revised the complete cue sheet: muddy shoe and white steed detail shots, the hor
 
 ## V33 — Natural spoken English
 Reviewed all 64 English cues as a dramatic adaptation instead of a word-for-word translation. Meng is casual and upbeat, Lu quick-witted and direct, Yun poised and understated. English word-by-word / multiword-term captions retain the bilingual Chinese source and story-led V32 coverage. The interrupted question at the lotus reveal reads “What are you doing…?”.
+
+## V34 — 01:50 roadside group shot
+The shot during Meng's discovery and call to stop (story 98.1–100.3) frames the white horse, entire carriage and Yun Zhi together from a gently advancing elevated portrait-wide angle. Prior Yun reveal, next invitation close-up, expressions and all dialogue remain unchanged. Run check-v34-wide.mjs for model-bound, occlusion and framing verification.

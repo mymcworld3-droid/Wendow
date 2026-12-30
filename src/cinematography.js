@@ -67,11 +67,11 @@ export function roadShot(t,{wagz,lux,luz,yunX=0,yunZ=0,vision=false}){
  if(t<97.15)return cabin(t,wagz,heldSpeaker(t),vision);
  // A short silent reveal precedes Meng's call. The horse senses Yun first.
  if(t<98.1)return shot('yun-in-rain',[yunX-2.55,2.65,yunZ+3.55],[yunX,1.62,yunZ],50);
- if(t<99.4)return cabin(t,wagz,'meng',false);
- // An unobstructed side/front reaction close-up, only after the command ends.
+ // 01:50: reveal the relationship between the approaching carriage, Yun
+ // beside the road, and the alarmed white horse in one portrait-wide take.
  if(t<100.3){
-  const u=ease((t-99.4)/.9);
-  return shot('horse-startled',[mix(2.65,2.52,u),3.23,wagz+7.25],[-.60,3.04,wagz+5.48],40);
+  const u=ease((t-98.1)/2.2);
+  return shot('yun-horse-carriage',[mix(2.8,3.1,u),mix(7.5,7.1,u),wagz+mix(18.6,18.0,u)],[.4,1.65,wagz+1.15],53);
  }
  // Both consecutive invitations use the same take: the scene cannot cut away
  // just because the English kinetic word/Chinese subtitle changes.

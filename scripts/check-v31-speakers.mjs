@@ -39,9 +39,9 @@ for(const [a,b,role] of dialogue){
  if(role==='narrator')continue;
  for(const t of [a+.01,(a+b)/2,b-.01]){
   const s=t<186.8?sample(t):gateShot(t,{wz:-5.5,lotus:lotusPath(t)});
-  const insert=s.kind==='horse-study'||s.kind==='mud-detail'||s.kind==='yun-dry-silk'||s.kind==='disciple-robes';
+  const insert=s.kind==='yun-horse-carriage'||s.kind==='horse-study'||s.kind==='mud-detail'||s.kind==='yun-dry-silk'||s.kind==='disciple-robes';
   if(insert){
-   assert.ok(s.kind==='horse-study'&&role==='lu'&&a===12.3||s.kind==='mud-detail'&&role==='lu'&&a===8.4||s.kind==='yun-dry-silk'&&role==='lu'&&a===119.4||s.kind==='disciple-robes'&&role==='elder'&&a===210,'unexpected insert '+t+' '+s.kind);
+   assert.ok(s.kind==='yun-horse-carriage'&&role==='meng'&&a===98.1||s.kind==='horse-study'&&role==='lu'&&a===12.3||s.kind==='mud-detail'&&role==='lu'&&a===8.4||s.kind==='yun-dry-silk'&&role==='lu'&&a===119.4||s.kind==='disciple-robes'&&role==='elder'&&a===210,'unexpected insert '+t+' '+s.kind);
   }else assert.equal(activeRole(s),role,'speaker mismatch '+t+' '+s.kind);
   if(t<186.8&&!insert){
    const f=actors[role].face.face,center=f.localToWorld(new T.Vector3(0,0,.36)),v=project(center);
@@ -68,7 +68,7 @@ const snap=()=>[...eyes.flatMap(o=>[...o.scale.toArray(),...o.position.toArray()
 horse(99.65,0,0);assert.ok(eyes.every((o,i)=>o.scale.y>1.6*baseline[i]));assert.ok(pupils.every((o,i)=>o.scale.x<.75*basePupils[i]));assert.ok(q.angleTo(head.quaternion)>.45);
 const alarm=snap();horse(130,10,1);horse(99.65,0,0);assert.deepEqual(snap(),alarm);
 for(const t of [99.41,99.65,100.29]){
- const s=sample(t);assert.equal(s.kind,'horse-startled');
+ const s=sample(t);assert.equal(s.kind,'yun-horse-carriage');
  const nearest=eyes.reduce((a,b)=>a.getWorldPosition(new T.Vector3()).distanceTo(cam.position)<b.getWorldPosition(new T.Vector3()).distanceTo(cam.position)?a:b);
  const v=project(nearest.getWorldPosition(new T.Vector3()));assert.ok(Math.abs(v.x)<.83&&Math.abs(v.y)<.83&&v.z<1,'eye clipped '+v.toArray());
 }
