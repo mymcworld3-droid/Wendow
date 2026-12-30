@@ -328,10 +328,8 @@ def garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
  # Crown ornaments and hair ribbons. Smaller original jewellery, never obscuring the face.
  if yun:
   for side in [-1,1]:
-   x=.245*side
-   for a in [-.92,-.38,.25]:
-    paths('crown_flower_filament',[petal(x,2.835,.027,.092,-.23,a+side*.68)],.009,silver,'Head')
-   bead('silver_pin_pearl',(x,-.235,2.84),(.047,.035,.047),pearl,'Head')
+   x=.385*side
+   # Former paired headband motifs are now made as standalone hairpin-end flowers above. 
    # A second delicate strand on the outer temple, attached to the ornament bone.
    bone='Ornament_L' if side>0 else 'Ornament_R'
    line=[(.35*side,-.18,2.66),(.462*side,-.225,2.60),(.495*side,-.196,2.47),(.49*side,-.19,2.36)]
@@ -345,15 +343,7 @@ def garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
    bead('bell_body',(x,-.259,1.009),(.092,.076,.083),brass,'Forearm_R')
    paths('bell_mouth',[arc(x,.981,.037,.010,-.293)],.006,dark,'Forearm_R')
    bead('bell_clapper',(x,-.275,.961),(.027,.024,.026),brass,'Forearm_R')
- elif rich:
-  for side in [-1,1]:
-   # Low gold filigree wings frame the tied crown.
-   line=[(.04*side,-.115,2.84),(.16*side,-.105,2.92),(.27*side,-.02,2.94),(.31*side,.055,2.88)]
-   paths('crown_gold_filigree',[line],.011,brass,'Head')
-   bead('crown_jade_seed',(.18*side,-.128,2.9),(.052,.035,.039),jade,'Head')
-  p('crown_hairpin',(0,.145,2.82),(.53,.045,.040),brass,'Head',.009)
-  bead('hairpin_cabochon',(.282,.145,2.82),(.09,.078,.083),jade,'Head')
- else:
+ elif not rich:
   # Plain hair stick with cloth wrap and a weathered bronze cap.
   p('wood_hair_stick',(0,.26,2.75),(.46,.035,.035),cord,'Head',.009)
   bead('hair_stick_cap',(.24,.26,2.75),(.048,.042,.042),brass,'Head')
@@ -500,46 +490,53 @@ def person(n,rich=False,yun=False):
    gem('pendant tip '+side,(.465*x,-.20,1.96),(.027,.020,.047),silver,r,bone)
   for j in range(3):
    lock('V21 silver swept hair fold '+str(j),[(-.23+j*.063,.03,2.77),(-.075+j*.07,-.41,2.84-j*.018),(.29+j*.026,-.41,2.63-j*.023),(.42,-.23,2.51-j*.044)],[.028,.087,.066,.002],[.023,.048,.033,.002],hair if j%2 else shine,r)
-  for side in [-1,1]:
-   gem('V21 silver blue temple setting',(.25*side,-.405,2.63),(.058,.025,.066),gemmat,r,'Head')
-   # Draped micro-chain lies over the hair rather than crossing the face.
-   curve=[(.25*side,-.419,2.62),(.35*side,-.407,2.568),(.43*side,-.32,2.55),(.47*side,-.12,2.59)]
-   thread('V21 draped hair chain',curve,.004,silver,r,'Head')
-   for x,y,z in curve[1:]:
-    oval('V21 hair chain node',(x,y-.004,z),(.017,.017,.017),silver,r,'Head')
-  p('V21 silver hair pin',(0,.13,2.89),(.69,.035,.031),silver,'Head',.008)
-  for j in range(5):
-   ang=(j-2)*.47
-   o=oval('V21 lotus crown petal',(.094*math.sin(ang),.045,2.92+.078*math.cos(ang)),(.065,.061,.146),silver if j%2==0 else gemmat,r,'Head')
-   o.rotation_euler.y=ang
-  thread('crescent crown pin',[(-.26,-.15,2.72),(-.12,-.20,2.86),(0,-.20,2.89),(.12,-.20,2.86),(.26,-.15,2.72)],.018,silver,r,'Head')
-  gem('crown amethyst',(0,-.23,2.84),(.095,.045,.095),gemmat,r,'Head')
+  # One horizontal silver pin, with the former paired floral designs flanking it;
+  # no crescent band, central crown or draped headband.
+  p('V30 silver hair pin',(0,.075,2.91),(.88,.035,.031),silver,'Head',.008)
+  for side,label in [(-1,'R'),(1,'L')]:
+   cx=.405*side;cy=.06;cz=2.91
+   for j in range(3):
+    ang=side*(.26+j*.55)
+    points=[]
+    for k in range(17):
+     t=math.tau*k/16;u=.028*math.sin(t);v=.065*(1-math.cos(t))
+     points.append((cx+u*math.cos(ang)+v*math.sin(ang),cy-.014,cz-u*math.sin(ang)+v*math.cos(ang)))
+    thread('V30 silver pin flower '+label+' '+str(j),points,.007,silver,r,'Head')
+   oval('V30 pin flower pearl '+label,(cx,cy-.029,cz),(.055,.048,.055),gemmat,r,'Head')
  elif rich:
-  oval('blue topknot',(0,.12,2.84),(.32,.34,.31),hair,r,'Head')
-  oval('gold hair clasp',(0,.12,2.76),(.35,.34,.085),edge,r,'Head')
-  sweeps=[
-   ([(.25,.02,2.78),(.09,-.25,2.90),(-.18,-.41,2.72),(-.37,-.30,2.51)],[.052,.116,.076,.002]),
-   ([(.26,-.02,2.77),(.15,-.32,2.81),(-.04,-.40,2.67),(-.18,-.35,2.43)],[.043,.094,.065,.002]),
-   ([(.31,.05,2.74),(.27,-.22,2.77),(.14,-.39,2.65),(.06,-.35,2.51)],[.034,.076,.050,.002]),
-   ([(.28,.10,2.75),(.44,-.13,2.71),(.46,-.31,2.54),(.39,-.19,2.35)],[.061,.091,.060,.002]),
-   ([(-.24,.14,2.75),(-.46,-.03,2.66),(-.46,-.22,2.46),(-.42,-.14,2.26)],[.042,.074,.053,.002])]
-  for i,(points,widths) in enumerate(sweeps):
-   lock('blue asymmetric swept fringe '+str(i),points,widths,[.028,.048,.043,.002],shine if i%2 else hair,r)
-  for side in [-1,1]:
-   lock('blue shoulder side lock '+str(side),[(.36*side,.17,2.65),(.53*side,.29,2.28),(.55*side,.22,1.97),(.52*side,.13,1.70+(.08 if side<0 else 0))],[.042,.085,.052,.002],[.038,.060,.043,.002],hair,r,'HairTail')
-  for i,x in enumerate([-.20,0,.20]):
-   lock('blue long back '+str(i),[(x,.17,2.70),(x*1.25,.42,2.54),(x,.42,1.96),(x*.65,.40,1.55+abs(x)*.45)],[.075,.12,.10,.004],[.045,.08,.07,.002],hair if i%2 else shine,r,'HairTail')
-  # Delicate gold braid following the blue hairline; smaller than the brows.
-  for side in [-1,1]:
-   curve=[(.075*side,-.31,2.77),(.21*side,-.345,2.74),(.33*side,-.30,2.69),(.40*side,-.17,2.65)]
-   thread('V21 gold diadem braid',curve,.0055,edge,r,'Head')
-   for x,y,z in curve:
-    oval('V21 diadem bead',(x,y-.009,z),(.027,.022,.028),edge,r,'Head')
-   gem('V21 crown blue drop',(.25*side,-.35,2.70),(.032,.026,.051),gemmat,r,'Head')
-  thread('V21 forehead short gold charm',[(-.066,-.365,2.526),(0,-.37,2.501),(.066,-.365,2.526)],.005,edge,r,'Head')
-  oval('V21 forehead gold seed',(0,-.38,2.499),(.026,.021,.033),edge,r,'Head')
-  thread('azure crown clasp',[(-.19,-.05,2.78),(-.08,-.12,2.86),(.10,-.11,2.87),(.22,-.05,2.78)],.016,edge,r,'Head')
-  gem('small crown jade',(0,-.13,2.84),(.065,.035,.065),gemmat,r,'Head')
+  # Center-parted curtain bangs: three outward-swept tiers on each side.
+  # The open center shows the fine linked forehead chain; eyes stay clear.
+  gold=material('V30 polished gold hair jewellery',(.89,.59,.16),.32,.68)
+  hair_shade=material('V30 deep blue hair shadow',(.026,.062,.12),.47)
+  for side,label in [(-1,'R'),(1,'L')]:
+   layers=[
+    ([(.035*side,.00,2.79),(.14*side,-.43,2.87),(.25*side,-.44,2.61),(.48*side,-.30,2.38)],[.046,.106,.094,.002],[.028,.052,.060,.002],hair),
+    ([(.095*side,.035,2.80),(.29*side,-.39,2.79),(.35*side,-.40,2.55),(.60*side,-.25,2.49)],[.043,.10,.081,.003],[.030,.051,.047,.002],shine),
+    ([(.16*side,.06,2.78),(.35*side,-.28,2.73),(.39*side,-.32,2.56),(.57*side,-.22,2.59)],[.036,.081,.061,.002],[.024,.045,.045,.002],hair),
+    ([(.045*side,-.02,2.80),(.17*side,-.38,2.88),(.20*side,-.42,2.65),(.35*side,-.385,2.51)],[.025,.038,.030,.002],[.018,.021,.019,.002],shine)]
+   for j,(pts,width,depth,ma) in enumerate(layers):
+    lock('V30 curtain fringe '+label+' '+str(j),pts,width,depth,ma,r)
+   # Straight side lengths behind the shoulders and layered back hair.
+   lock('V30 shoulder side lock '+label,[(.31*side,.14,2.70),(.47*side,.29,2.34),(.44*side,.39,1.70),(.31*side,.44,1.25)],[.092,.138,.112,.003],[.055,.084,.065,.002],hair,r,'HairTail')
+   lock('V30 long side highlight '+label,[(.28*side,.21,2.65),(.37*side,.42,2.19),(.36*side,.48,1.63),(.26*side,.46,1.36)],[.047,.057,.044,.002],[.035,.039,.031,.002],shine,r,'HairTail')
+  for i,x in enumerate([-.28,-.14,0,.14,.28]):
+   lock('V30 long back '+str(i),[(x,.19,2.72),(x*1.12,.43,2.43),(x*.95,.46,1.65),(x*.75,.43,1.20+abs(x)*.50)],[.071,.113,.095,.003],[.048,.080,.068,.002],hair if i%2 else hair_shade,r,'HairTail')
+  # High gathered ponytail: attached root, fabric tie, one gold stick.
+  oval('V30 gathered ponytail base',(0,.27,2.85),(.34,.34,.29),hair,r,'Head')
+  oval('V30 ponytail cloth tie',(0,.30,2.92),(.286,.29,.093),hair_shade,r,'Head')
+  for i,x in enumerate([-.09,0,.09]):
+   lock('V30 high ponytail '+str(i),[(x,.31,2.94),(x,.66,3.14),(x,.74,2.42),(x*.55,.57,1.40+abs(x)*.8)],[.048,.102,.085,.003],[.046,.085,.065,.002],hair if i%2 else shine,r,'HairTail')
+  p('V30 gold ponytail hairpin',(0,.305,2.92),(.69,.031,.029),gold,'Head',.007)
+  thread('V30 gold hairpin finial',[(.32,.305,2.92),(.40,.305,2.92),(.435,.305,2.954),(.408,.305,2.988)],.013,gold,r,'Head')
+  # Actual small interlinked oval links, following the rounded forehead surface.
+  for i in range(11):
+   cx=(i-5)*.032
+   cz=2.483+.027*(cx/.16)**2
+   pts=[]
+   for k in range(17):
+    a=math.tau*k/16;xx=cx+.023*math.cos(a);zz=cz+(.010 if i%2==0 else .007)*math.sin(a)
+    pts.append((xx,face_front(xx,zz)-.023-(.004*math.sin(a) if i%2 else 0),zz))
+   thread('V30 forehead gold chain link '+str(i),pts,.0048,gold,r,'Head')
  else:
   # Simple swept shorter fringe and sturdy tied ponytail.
   oval('tied knot',(0,.21,2.77),(.30,.33,.24),hair,r,'Head')
@@ -668,6 +665,8 @@ def person(n,rich=False,yun=False):
   p('white sash ribbon',(0,.315,.92),(.13,.055,.48),light,'Pelvis',.02)
  garment_details(r,rich,yun,cloth,light,edge,under,accent,gemmat,silver,hair)
  export(n)
+if os.getenv('WENDOW_MENG_YUN_ONLY')=='1':
+ person('meng_jingzhou',True);person('yun_zhi',False,True);raise SystemExit(0)
 if os.getenv('WENDOW_YUN_ONLY')=='1':
  person('yun_zhi',False,True);raise SystemExit(0)
 person('lu_yang');person('meng_jingzhou',True);person('yun_zhi',False,True)

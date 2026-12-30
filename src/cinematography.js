@@ -11,12 +11,14 @@ export function heldSpeaker(t,fallback='lu'){
  // Hold the last line's camera through silence, even if the next line is
  // only a few frames away. Consecutive lines by one actor share one shot.
  const line=dialogue.findLast(c=>c[0]<=t+1e-8);
+ // Lu's backstory belongs to Lu, not the last conversational speaker.
+ if(line?.[2]==='narrator'&&line[0]===45.9)return 'lu';
  return line?.[2]??fallback;
 }
 function cabin(t,wagz,role,vision){
  const glide=.06*Math.sin(t*.35);
  if(vision)return shot('lore-meng',[2.10+glide,3.29,wagz+.38],[-.63,2.55,wagz-2.12],48);
- if(role==='yun')return shot('yun',[.84+glide,3.23,wagz-.35],[-1.79,2.95,wagz-.58],48);
+ if(role==='yun')return shot('yun',[.84+glide,3.23,wagz-.35],[-1.79,3.16,wagz-.58],50);
  if(role==='lu')return shot('lu',[1.82+glide,3.20,wagz-.65],[-.05,2.95,wagz+1.19],48);
  // A narrator cue inside the carriage remains on the storytelling face.
  return shot('meng',[2.05+glide,3.30,wagz+.12],[-.63,2.95,wagz-2.12],48);

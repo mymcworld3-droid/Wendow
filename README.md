@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V29
+# Dao-Seeking — Chapter One, Complete Chapter V30
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -140,3 +140,9 @@ Restored a stable eye spacing, restrained dynamic aperture and lip deformation, 
 - Default native 9:16 WebGL composition with portrait-specific camera coverage, fullscreen letterboxing as required, and controls below the image.
 - Speaker cameras persist through subtitle gaps and continuous speeches; fixed cuts fall at authored scene and dialogue boundaries. The declaration uses a single continuous push/pull/crane trajectory, with V28's aura and collision-free staging retained.
 - The complete English script is rendered one timed word at a time, with compound proper names and cultivation terms retained as one unit. Words pop from the actual presentation clock; full Traditional Chinese dialogue remains below. Existing chapter duration and 64 script cues are unchanged.
+
+## V30 — Hair and character framing
+- Meng: center-parted layered curtain bangs, waist-length hair, high ponytail, gold forehead chain and single gold hairpin.
+- Yun: removed crescent band and draped crown, moved paired silver floral motifs to the two hairpin ends; retained temple pendants, white hair and forehead seal.
+- Lu backstory cue (45.9–47.4 story seconds) and its following gap hold the camera on Lu.
+- Regenerate Meng and Yun using `WENDOW_MENG_YUN_ONLY=1 npm run model`.
