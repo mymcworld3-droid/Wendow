@@ -5,7 +5,7 @@ With Node 24 and Blender 4.3.2 on PATH, run `npm ci`, `npm run model`, `npm run 
 
 V18 uses the principal characters’ detailed model and skeleton templates for all supporting human characters. V17 adds temple terraces, a central stairway, tower roofs, banners, waterfalls, a rotating lotus ward and revised shots of the disciples and examiner.
 
-# Dao-Seeking — Chapter One, Complete Chapter V32
+# Dao-Seeking — Chapter One, Complete Chapter V33
 
 A 4:28.79 interactive English-language 3D adaptation of the entire supplied first chapter, including the mountain arrival, lotus ascent and Yun Zhi’s reveal. Timed Traditional Chinese and English subtitles, procedural mouth shapes, gestures, expressions and rain ambience are included; no recorded English dialogue or video.
 
@@ -152,3 +152,6 @@ Camera stays with the current speaker, including Lu’s roadside dialogue, both 
 
 ## V32 — Story-led camera editing
 Revised the complete cue sheet: muddy shoe and white steed detail shots, the horse forehead scales revealed by a smooth push-in, a silent dry-silk reaction insert during Lu’s observation, and a disciple-robes insert aligned to the elder’s sentence boundary. Dialogue, reactions, outdoor invitations, mountain establishing shots, lotus ascent, action and aura remain intact. Cuts during dialogue are limited to authored semantic beats and otherwise continuous shots; all 64 bilingual cues unchanged.
+
+## V33 — Natural spoken English
+Reviewed all 64 English cues as a dramatic adaptation instead of a word-for-word translation. Meng is casual and upbeat, Lu quick-witted and direct, Yun poised and understated. English word-by-word / multiword-term captions retain the bilingual Chinese source and story-led V32 coverage. The interrupted question at the lotus reveal reads “What are you doing…?”.

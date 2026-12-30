@@ -2,8 +2,9 @@
 // the units are only a display segmentation, not a new translation.
 import {dialogue} from './story.js';
 import {fromStory} from './timing.js';
+import {VERDICT_BEAT} from './aura.js';
 const terms=[
- 'Five Great Immortal Sects','Foundation Establishment','Spirit Transformation','Dao-Seeking Sect’s','Dao-Seeking Sect','Qi Refining','Golden Core','Nascent Soul','Void Refining','Lu Yang','Meng Jingzhou','Yun Zhi','Brother Lu','Brother Meng','Miss Yun','Master Lu','Great Sect','Meng family','spiritual roots','spiritual root','spiritual sense','cultivation realms','core disciples','senior disciple','entrance exam','entrance trials','magical treasure','magical mirror','protective formation','spirit beasts','flying treasures','runaway carriage','rain-repelling treasure','cultivation families','exam details','white lotuses'
+ 'Five Great Immortal Sects','Foundation Establishment','Spirit Transformation','Dao-Seeking Sect’s','Dao-Seeking Sect','Qi Refining','Golden Core','Nascent Soul','Void Refining','Lu Yang','Meng Jingzhou','Yun Zhi','Brother Lu','Brother Meng','Miss Yun','Master Lu','Great Sect','Meng family','spiritual roots','spiritual root','spiritual sense','cultivation realms','core disciples','senior disciple','entrance exam','entrance trials','magical treasure','magical mirror','protective formation','spirit beasts','flying treasures','runaway carriage','rain-repelling treasure','cultivation families','exam details','white lotuses','white lotus','life or death','split second'
 ].map(t=>t.toLowerCase().split(' ')).sort((a,b)=>b.length-a.length);
 const normalize=word=>word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}’']+$/gu,'').replace(/'/g,'’');
 export function captionUnits(text){
@@ -23,8 +24,23 @@ function weight(s){
  return .77+.052*Math.min(letters,25)+.30*(n-1)+(/[.!?…]$/.test(s)?.30:/[,;:]$/.test(s)?.13:0);
 }
 export const reelCues=dialogue.map(c=>{
- const units=captionUnits(c[3]),weights=units.map(weight),total=weights.reduce((s,x)=>s+x,0),a=fromStory(c[0]),b=fromStory(c[1]);
- let pos=a;return {cue:c,start:a,end:b,units:units.map((text,i)=>{const start=pos;pos+=weights[i]/total*(b-a);return {text,start,end:i===units.length-1?b:pos};})};
+ const units=captionUnits(c[3]),weights=units.map(weight),a=fromStory(c[0]),b=fromStory(c[1]);
+ // During the formal declaration, pause on the examiner introduction,
+ // then hit "Let" exactly on the existing aura/zoom-out beat.
+ const climax=c[0]===233.9?units.indexOf('Let'):-1;
+ const split=climax>0?fromStory(VERDICT_BEAT):null;
+ const spans=split===null?[[0,units.length,a,b]]:[[0,climax,a,split],[climax,units.length,split,b]];
+ const timed=[];
+ for(const [i,j,startTime,endTime] of spans){
+  const partWeight=weights.slice(i,j).reduce((s,x)=>s+x,0);
+  let pos=startTime;
+  for(let k=i;k<j;k++){
+   const start=pos;
+   pos+=weights[k]/partWeight*(endTime-startTime);
+   timed.push({text:units[k],start,end:k===j-1?endTime:pos});
+  }
+ }
+ return {cue:c,start:a,end:b,units:timed};
 });
 const byCue=new Map(reelCues.map(r=>[r.cue,r]));
 export function reelCaption(c,real){
