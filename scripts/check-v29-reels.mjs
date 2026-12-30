@@ -4,7 +4,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {dialogue,wagonZ,carriageVisible} from '../src/story.js';
 import {fromStory,duration} from '../src/timing.js';
-import {roadShot,gateShot,portraitDeclaration,applyShot,heldSpeaker,REELS_ASPECT} from '../src/cinematography.js';
+import {roadShot,gateShot,portraitDeclaration,applyShot,heldSpeaker,REELS_ASPECT,STORY_CUTS} from '../src/cinematography.js';
 import {captionUnits,reelCues,reelCaption} from '../src/reels.js';
 import {setupRig,animateLu,animateMeng,animateYun,poseLotusYun,lotusPath,finalePose} from '../src/motion.js';
 import {VERDICT_BEAT} from '../src/aura.js';
@@ -43,7 +43,9 @@ const dist=(a,b)=>V(...a).distanceTo(V(...b));
 let worst=0;
 for(const c of dialogue){
  for(let t=c[0]+.02;t<c[1]-.02;t+=.07){
-  const a=get(t-.005),b=get(t+.005);const d=dist(a.position,b.position)+dist(a.target,b.target);
+  const a=get(t-.005),b=get(t+.005);
+  if(Object.values(STORY_CUTS).some(k=>Math.abs(t-k)<=.0051))continue;
+  const d=dist(a.position,b.position)+dist(a.target,b.target);
   worst=Math.max(worst,d);
   assert.ok(d<.40&&Math.abs(a.fov-b.fov)<1.5,'jump within cue '+c[0]+' at '+t+' '+d+' '+a.kind+' '+b.kind);
  }
@@ -68,4 +70,4 @@ assert.ok(dist(a.position,b.position)<.01&&Math.abs(a.fov-b.fov)<.01);assert.ok(
 applyShot(cam,end);cam.updateMatrixWorld(true);
 const visible=Array.from({length:10},(_,i)=>discipleStation(i)).filter(d=>{const p=V(d.x,d.y+1.5,d.z).project(cam);return Math.abs(p.x)<.98&&Math.abs(p.y)<.98&&p.z<1;}).length;
 assert.equal(visible,10);
-console.log('PASS:',wordCount,'word/term units; min hold',shortest.toFixed(3),'s; 64 cues without hard cuts during speech; max 10ms camera delta',worst.toFixed(3),'; dialogue portrait heads max X',maxHeadX.toFixed(3),'; declaration wide shows all',visible,'disciples; duration',duration);
+console.log('PASS:',wordCount,'word/term units; min hold',shortest.toFixed(3),'s; 64 cues continuous except the 3 authored phrase cuts; max 10ms camera delta',worst.toFixed(3),'; dialogue portrait heads max X',maxHeadX.toFixed(3),'; declaration wide shows all',visible,'disciples; duration',duration);

@@ -1,6 +1,6 @@
 {
-  "name": "dao-seeking-ep01-v31",
-  "version": "31.0.0",
+  "name": "dao-seeking-ep01-v32",
+  "version": "32.0.0",
   "description": "",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

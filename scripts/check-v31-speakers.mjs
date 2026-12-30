@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {dialogue,wagonZ,carriageVisible} from '../src/story.js';
 import {fromStory} from '../src/timing.js';
-import {roadShot,gateShot,applyShot,REELS_ASPECT} from '../src/cinematography.js';
+import {roadShot,gateShot,applyShot,REELS_ASPECT,STORY_CUTS} from '../src/cinematography.js';
 import {setupRig,animateLu,animateMeng,animateYun,lotusPath} from '../src/motion.js';
 import {createAttention} from '../src/attention.js';
 import {createFace} from '../src/faces.js';
@@ -21,7 +21,7 @@ for(const [id,model] of Object.entries({lu,meng,yun})){
 const attention=createAttention(actors),horse=createHorseMotion(wagon),cam=new T.PerspectiveCamera(48,REELS_ASPECT,.1,160);
 wagon.getObjectByName('Carriage').scale.x=1.45;
 const project=v=>v.clone().project(cam);
-const activeRole=s=>s.kind==='lore-meng'?'meng':s.kind.startsWith('road-lu')||s.kind==='mud-lu'||s.kind==='gate-lu'||s.kind==='lu-question'?'lu':s.kind==='yun-accept'||s.kind==='identity'||s.kind==='declaration'?'yun':s.kind==='gate-meng'?'meng':s.kind;
+const activeRole=s=>s.kind==='lore-meng'?'meng':s.kind.startsWith('road-lu')||s.kind==='mud-detail'||s.kind==='gate-lu'||s.kind==='lu-question'?'lu':s.kind==='yun-accept'||s.kind==='identity'||s.kind==='declaration'?'yun':s.kind==='gate-meng'?'meng':s.kind;
 function sample(t){
  const wz=wagonZ(t),real=fromStory(t);
  const p=animateLu(actors.lu.rig,t,wz,real);
@@ -39,8 +39,11 @@ for(const [a,b,role] of dialogue){
  if(role==='narrator')continue;
  for(const t of [a+.01,(a+b)/2,b-.01]){
   const s=t<186.8?sample(t):gateShot(t,{wz:-5.5,lotus:lotusPath(t)});
-  assert.equal(activeRole(s),role,'speaker mismatch '+t+' '+s.kind);
-  if(t<186.8){
+  const insert=s.kind==='horse-study'||s.kind==='mud-detail'||s.kind==='yun-dry-silk'||s.kind==='disciple-robes';
+  if(insert){
+   assert.ok(s.kind==='horse-study'&&role==='lu'&&a===12.3||s.kind==='mud-detail'&&role==='lu'&&a===8.4||s.kind==='yun-dry-silk'&&role==='lu'&&a===119.4||s.kind==='disciple-robes'&&role==='elder'&&a===210,'unexpected insert '+t+' '+s.kind);
+  }else assert.equal(activeRole(s),role,'speaker mismatch '+t+' '+s.kind);
+  if(t<186.8&&!insert){
    const f=actors[role].face.face,center=f.localToWorld(new T.Vector3(0,0,.36)),v=project(center);
    const facing=new T.Vector3(0,0,1).applyQuaternion(f.getWorldQuaternion(new T.Quaternion())).dot(cam.position.clone().sub(center).normalize());
    if(facing<worst){worst=facing;worstSample=t+' '+role;}
@@ -70,4 +73,4 @@ for(const t of [99.41,99.65,100.29]){
  const v=project(nearest.getWorldPosition(new T.Vector3()));assert.ok(Math.abs(v.x)<.83&&Math.abs(v.y)<.83&&v.z<1,'eye clipped '+v.toArray());
 }
 console.log('Worst face viewing cosine',worst,worstSample);
-console.log('PASS: every spoken cue follows its speaker, '+tested+' projected roadside/cabin samples, clear sightlines, startled eyes and deterministic horse reaction');
+console.log('PASS: spoken cues follow the speaker or an intentional story detail, '+tested+' projected roadside/cabin samples, clear sightlines, startled eyes and deterministic horse reaction');
